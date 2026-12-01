@@ -2,6 +2,11 @@
 
 [English](README.md) | 日本語
 
+[![license](https://img.shields.io/github/license/umineko73/ScreenPinNotes)](LICENSE)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](#はじめに)
+[![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/download/dotnet/8.0)
+[![version](https://img.shields.io/github/v/release/umineko73/ScreenPinNotes?label=version&color=2ea043)](https://github.com/umineko73/ScreenPinNotes/releases/latest)
+
 予定、チェックリスト、写真をデスクトップに。ScreenPinNotesは、Markdownと画像を使えるWindows用の付箋アプリです。付箋はローカルファイルに自動保存されます。
 
 [ダウンロード](https://github.com/umineko73/ScreenPinNotes/releases) · [操作ガイド](docs/guide.ja.md)

@@ -2,6 +2,11 @@
 
 English | [日本語](README.ja.md)
 
+[![license](https://img.shields.io/github/license/umineko73/ScreenPinNotes)](LICENSE)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](#get-started)
+[![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/download/dotnet/8.0)
+[![version](https://img.shields.io/github/v/release/umineko73/ScreenPinNotes?label=version&color=2ea043)](https://github.com/umineko73/ScreenPinNotes/releases/latest)
+
 Keep schedules, checklists, and photos on your desktop. ScreenPinNotes is a Windows sticky notes app with Markdown and image support. Notes autosave as local files.
 
 [Download](https://github.com/umineko73/ScreenPinNotes/releases) · [User guide](docs/guide.md)
