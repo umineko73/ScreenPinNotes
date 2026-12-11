@@ -1096,8 +1096,8 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
-    // 入力欄の上は掴めない。アイコンの無い付箋でも、編集中に掴める所が
-    // タイトルバーに残ること（左端の持ち手と、入力欄の右の空き）。
+    // 入力欄の上は掴めない（押すと文字の選択）。アイコンの無い付箋でも、
+    // 編集中に掴める所が左端の持ち手として残ること。
     [WpfTheory]
     [InlineData("", true)]
     [InlineData("🔴", false)]    // アイコンがそのまま持ち手になる
@@ -1118,10 +1118,15 @@ public class StickyNoteWindowTests
             var grip = (FrameworkElement)window.FindName("TitleGripHandle");
             Assert.Equal(gripExpected ? Visibility.Visible : Visibility.Collapsed, grip.Visibility);
 
-            // 短いタイトルなら入力欄はバーを埋めず、右に掴める所が残る。
-            var editRight = titleEditBox.TranslatePoint(new Point(titleEditBox.ActualWidth, 0), titleBar).X;
-            Assert.True(titleBar.ActualWidth - editRight > 100,
-                $"title bar {titleBar.ActualWidth}, edit box ends at {editRight}");
+            // 入力欄の上は文字の選択にする。短いタイトルでも、文字の右や上下の端を
+            // 押したらタイトルバー（＝移動）ではなく入力欄に当たること。
+            var editLeft = titleEditBox.TranslatePoint(new Point(0, 0), titleBar).X;
+            foreach (var y in new[] { 1.0, titleBar.ActualHeight / 2, titleBar.ActualHeight - 1 })
+            {
+                var hit = titleBar.InputHitTest(new Point(editLeft + 80, y)) as DependencyObject;
+                Assert.True(hit is not null && IsWithin(hit, titleEditBox),
+                    $"press at y={y} hit {hit?.GetType().Name ?? "nothing"}, not the title editor");
+            }
 
             InvokePrivate(window, "EnterViewMode");
             Assert.Equal(Visibility.Collapsed, grip.Visibility);
@@ -1129,7 +1134,19 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
-    // 入力欄の右の空きを動かさずにクリックしたら、畳まずに入力欄へ入る。
+    private static bool IsWithin(DependencyObject node, DependencyObject ancestor)
+    {
+        for (var current = node; current is not null;
+             current = current is Visual or System.Windows.Media.Media3D.Visual3D
+                 ? System.Windows.Media.VisualTreeHelper.GetParent(current)
+                 : LogicalTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, ancestor)) return true;
+        }
+        return false;
+    }
+
+    // 入力欄の外でタイトルバーの地を動かさずにクリックしたら、畳まずに入力欄へ入る。
     [WpfFact]
     public void TitleBar_ClickBesideTheTitleEditor_FocusesItInsteadOfFolding()
     {

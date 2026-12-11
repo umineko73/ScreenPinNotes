@@ -72,9 +72,10 @@ public partial class StickyNoteWindow
         if (_isEditMode && e.OriginalSource is DependencyObject src && IsDescendantOf(src, TitleEditBox))
             return;
 
-        // 編集中、入力欄の右に空けてある所は持ち手を兼ねる。動かせば移動、
-        // 動かさなければ入力欄へのフォーカス（畳みはしない。ここは今まで
-        // 入力欄が埋めていた所なので、押して畳まれると驚く）。
+        // 編集中、入力欄の外でタイトルバーの地の所（ボタンの間など）を押したとき。
+        // 動かせば移動、動かさなければ入力欄へのフォーカス（畳みはしない。
+        // 編集中に押して畳まれると驚く）。入力欄そのものは列いっぱいに広げて
+        // あるので、タイトルの文字の上と右は上の return で文字の選択になる。
         _titleClickFocusesEditor = _isEditMode &&
             TitleEditBox.Visibility == Visibility.Visible &&
             ReferenceEquals(sender, TitleBar) &&
