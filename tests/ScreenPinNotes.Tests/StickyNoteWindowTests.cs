@@ -836,6 +836,39 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
+    // タイトルバー無しで1行に畳んだ付箋では、ホバーで出るボタンを行の上下中央に置く
+    // （上から余白を空けると下へずれて見える）。開けば本文の右上に戻る。
+    [WpfFact]
+    public void FoldedHiddenTitleBar_HoverButtonsAreCenteredOnTheLine()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var note = new StickyNote { IsFolded = true, IsTitleBarHidden = true, Content = "明日はスーパーに買い物に行く", Width = 320, Height = 200 };
+        var window = new StickyNoteWindow(new StickyNoteViewModel(note, new AppSettings()), new StorageService(temp.Path));
+        try
+        {
+            window.Show();
+            InvokePrivate(window, "SetResizeEnabled", false);
+            window.UpdateLayout();
+            var overlay = (Grid)window.FindName("TitleBarOverlay");
+            var host = (FrameworkElement)window.FindName("FoldedPreviewHost");
+            overlay.Visibility = Visibility.Visible;
+            ((FrameworkElement)window.FindName("TitleBarOverlayActions")).Visibility = Visibility.Visible;
+            window.UpdateLayout();
+
+            var surface = (FrameworkElement)window.FindName("NoteSurface");
+            var top = overlay.TranslatePoint(new Point(0, 0), surface).Y;
+            var above = top;
+            var below = surface.ActualHeight - (top + overlay.ActualHeight);
+            Assert.True(Math.Abs(above - below) <= 1, $"above {above}, below {below}, line {host.ActualHeight}");
+
+            InvokePrivate(window, "ToggleFold", (object?)null);
+            Assert.Equal(VerticalAlignment.Top, overlay.VerticalAlignment);
+            Assert.Equal(4, overlay.Margin.Top);
+        }
+        finally { window.Close(); }
+    }
+
     [WpfFact]
     public void FoldedHiddenTitleBar_TogglingTitleBar_RecalculatesFoldedHeightAndHidesBody()
     {

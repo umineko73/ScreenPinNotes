@@ -105,6 +105,24 @@ public partial class StickyNoteWindow
             : Visibility.Visible;
         FoldedPreviewHost.Visibility = foldedToFirstLine ? Visibility.Visible : Visibility.Collapsed;
         if (foldedToFirstLine) UpdateFoldedPreview(ViewModel.Content);
+        ApplyTitleBarOverlayVerticalPlacement();
+    }
+
+    /// <summary>
+    /// タイトルバーの代わりに出すボタンの縦位置。開いた付箋では本文の右上に置くが、
+    /// 1行に畳んだ付箋では上から4px空けると高さが足りず下へはみ出して見えるので、
+    /// 行の上下中央にそろえる。
+    /// </summary>
+    private void ApplyTitleBarOverlayVerticalPlacement()
+    {
+        var oneLine = ViewModel.IsFolded && ViewModel.IsTitleBarHidden;
+        var alignment = oneLine ? VerticalAlignment.Center : VerticalAlignment.Top;
+        var top = oneLine ? 0 : TitleBarOverlayTopMargin;
+        if (TitleBarOverlay.VerticalAlignment != alignment)
+            TitleBarOverlay.VerticalAlignment = alignment;
+        var margin = TitleBarOverlay.Margin;
+        if (Math.Abs(margin.Top - top) >= 0.5)
+            TitleBarOverlay.Margin = new Thickness(margin.Left, top, margin.Right, margin.Bottom);
     }
 
     // onUnfolded: 開いた表示へのアニメーション完了後に呼ぶコールバック（省略可）。

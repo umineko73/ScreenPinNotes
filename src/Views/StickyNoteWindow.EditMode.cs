@@ -493,11 +493,13 @@ public partial class StickyNoteWindow
         OverlayMoveHandle.Visibility = string.IsNullOrEmpty(ViewModel.Icon)
             ? Visibility.Visible
             : Visibility.Collapsed;
+        ApplyTitleBarOverlayVerticalPlacement();
         UpdateTitleBarOverlayOffset();
     }
 
-    /// <summary>XAML で TitleBarOverlay に付けている右余白。</summary>
+    /// <summary>XAML で TitleBarOverlay に付けている右余白と上余白（開いた付箋のとき）。</summary>
     private const double TitleBarOverlayRightMargin = 4;
+    private const double TitleBarOverlayTopMargin = 4;
 
     /// <summary>確定ボタンの直径と、付箋の角からの距離。XAML の Width/Height/Margin と合わせる。</summary>
     private const double DoneButtonSize = 36;
