@@ -99,6 +99,20 @@ public partial class StickyNoteWindow
         ContentBox.ScrollToVerticalOffset(y);
     }
 
+    /// <summary>
+    /// 付箋のフォルダを手放す（削除でごみ箱へ移す直前に呼ぶ）。assets の画像を
+    /// 監視していると、その FileSystemWatcher がフォルダを開いたままにしていて、
+    /// フォルダごとの移動が「アクセスが拒否されました」で失敗する。
+    /// </summary>
+    internal void ReleaseNoteFolder() => DisposeReferencedFileWatches();
+
+    /// <summary>削除できなかったとき、手放した監視を描き直しで張り直す。</summary>
+    internal void ResumeAfterFailedDelete()
+    {
+        if (_isClosed) return;
+        ReloadReferencedFiles();
+    }
+
     private void DisposeReferencedFileWatches()
     {
         _referencedFileReloadTimer?.Stop();

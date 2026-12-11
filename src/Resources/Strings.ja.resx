@@ -769,6 +769,7 @@
   <data name="NoteManagerNoSelection" xml:space="preserve">
     <value>付箋を選択してください。</value>
   </data>
+  <data name="DeleteNoteFailedMessage" xml:space="preserve"><value>付箋を削除できませんでした。ほかのアプリ（エクスプローラーや画像の編集アプリなど）が付箋のファイルを使っている可能性があります。そのアプリを閉じてから、もう一度削除してください。</value></data>
   <data name="DeleteConfirmTitle" xml:space="preserve">
     <value>付箋を削除</value>
   </data>

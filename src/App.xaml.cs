@@ -1266,7 +1266,21 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
     private bool RemoveNoteCore(string id, bool closeWindow)
     {
-        if (!Workspace.Remove(id, closeWindow, out var removed)) return false;
+        RemovedNote? removed;
+        try
+        {
+            if (!Workspace.Remove(id, closeWindow, out removed)) return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // 他のアプリ（エクスプローラーや画像を開いている編集アプリ）が付箋のフォルダの
+            // ファイルを使っていると、ごみ箱へ移せない。付箋は消さずに残して知らせる。
+            ErrorReporter.ReportNonFatal("Delete note", ex);
+            ConfirmationDialog.Inform(Workspace.Find(id),
+                LocalizationService.T("DeleteNoteFailedMessage"),
+                LocalizationService.T("DeleteConfirmTitle"), DialogKind.Warning);
+            return false;
+        }
         SaveAll();
         _noteManagerWindow?.RefreshNotes();
         if (removed != null)

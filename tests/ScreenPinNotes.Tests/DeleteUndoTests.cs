@@ -138,6 +138,61 @@ public class DeleteUndoTests
         }
     }
 
+    // 画像の変更監視（draw.io の図、または WatchReferencedFiles）が assets を開いたままだと、
+    // フォルダをごみ箱へ移せず「アクセスが拒否されました」で削除に失敗していた。
+    [WpfFact]
+    public void RemovingANote_WhoseImageIsWatched_MovesItToTrash()
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        using var temp = new TempDataDirectory();
+        var windowsField = typeof(App).GetField("_windows", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var storageField = typeof(App).GetField("_storage", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var windows = (List<StickyNoteWindow>)windowsField.GetValue(app)!;
+        var previous = windows.ToList();
+        var previousStorage = storageField.GetValue(app);
+        var previousWatch = app.Settings.WatchReferencedFiles;
+        var storage = new StorageService(temp.Path);
+        var note = new StickyNote { Title = "watched", Content = "![pic](assets/pic.png)" };
+        storage.SaveNote(note);
+        var assets = storage.GetNoteAssetsDirectoryPath(note.Id);
+        Directory.CreateDirectory(assets);
+        WritePng(Path.Combine(assets, "pic.png"));
+        try
+        {
+            app.Settings.WatchReferencedFiles = true;
+            var window = new StickyNoteWindow(new StickyNoteViewModel(note, app.Settings), storage);
+            windows.Clear();
+            windows.Add(window);
+            storageField.SetValue(app, storage);
+            window.Show();
+            window.UpdateLayout();
+
+            Assert.True(app.RemoveNoteFromManager(note.Id));
+            Assert.False(Directory.Exists(storage.GetNoteDirectoryPath(note.Id)));
+            var trashed = Assert.Single(Directory.GetDirectories(storage.TrashRoot));
+            Assert.True(File.Exists(Path.Combine(trashed, "assets", "pic.png")));
+        }
+        finally
+        {
+            app.Settings.WatchReferencedFiles = previousWatch;
+            foreach (var w in windows.ToList()) w.Close();
+            UndoToast.Current?.Close();
+            windows.Clear();
+            windows.AddRange(previous);
+            storageField.SetValue(app, previousStorage);
+        }
+    }
+
+    private static void WritePng(string path)
+    {
+        var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(
+            2, 2, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, new byte[16], 8);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
     private sealed class TempDataDirectory : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(

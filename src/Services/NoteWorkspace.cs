@@ -53,8 +53,20 @@ public sealed class NoteWorkspace(
         if (window?.ViewModel.Model is { IsReadOnly: true, IsExternalContent: false }) return false;
         // ごみ箱に移す前に書きかけの内容を書き出す。戻したときに最後の編集まで残るように。
         window?.SaveNote();
-        // Disable pending saves only after deletion succeeds, so failed deletion loses no edits.
-        var trashed = storage().DeleteNote(id);
+        // 画像の変更監視が assets を開いたままだと、フォルダの移動が拒否される。
+        // 移す前に手放し、移せなかったら張り直して付箋をそのまま残す。
+        window?.ReleaseNoteFolder();
+        string? trashed;
+        try
+        {
+            // Disable pending saves only after deletion succeeds, so failed deletion loses no edits.
+            trashed = storage().DeleteNote(id);
+        }
+        catch
+        {
+            window?.ResumeAfterFailedDelete();
+            throw;
+        }
         window?.DisableSaving();
         windows.RemoveAll(w => w.ViewModel.Model.Id == id);
         if (closeWindow) window?.Close();

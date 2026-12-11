@@ -769,6 +769,7 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="NoteManagerNoSelection" xml:space="preserve">
     <value>Select a note first.</value>
   </data>
+  <data name="DeleteNoteFailedMessage" xml:space="preserve"><value>The note could not be deleted. Another app (such as File Explorer or an image editor) may be using one of its files. Close that app and try again.</value></data>
   <data name="DeleteConfirmTitle" xml:space="preserve">
     <value>Delete note</value>
   </data>
