@@ -168,7 +168,7 @@ public static class MarkdownRenderer
                 continue;
             }
 
-            if (TryGetHeading(line.Text, out var level, out var headingText))
+            if (TryGetHeading(line.Text, out var level, out var headingText, out var headingTextStart))
             {
                 var para = CreateParagraph();
                 para.FontWeight = FontWeights.Bold;
@@ -176,7 +176,7 @@ public static class MarkdownRenderer
                 para.FontSize = context.IgnoreFirstLineHeadingSize && line.Index == 0
                     ? context.BaseFontSize
                     : HeadingFontSize(context.BaseFontSize, level);
-                AddInlineContent(para.Inlines, headingText, line.Index, line.Offset + level + 1, context);
+                AddInlineContent(para.Inlines, headingText, line.Index, line.Offset + headingTextStart, context);
                 yield return para;
                 i++;
                 continue;
@@ -258,7 +258,7 @@ public static class MarkdownRenderer
                IsFence(text) ||
                context.DefinitionLines.Contains(lines[index].Index) ||
                IsTableStart(texts, index) ||
-               TryGetHeading(text, out _, out _) ||
+               TryGetHeading(text, out _, out _, out _) ||
                IsHorizontalRule(trimmed) ||
                TryGetListItem(text, out ListItemMarker _) ||
                (quoteDepth < MaxNestingDepth && IsQuote(text));
@@ -432,7 +432,7 @@ public static class MarkdownRenderer
         if (ignoreHeadingSize) return baseFontSize;
         var lines = NormalizeLines(text);
         if (lines.Length == 0) return baseFontSize;
-        return TryGetHeading(lines[0], out var level, out _)
+        return TryGetHeading(lines[0], out var level, out _, out _)
             ? HeadingFontSize(baseFontSize, level)
             : baseFontSize;
     }
@@ -640,7 +640,7 @@ public static class MarkdownRenderer
 
         if (trimmed.StartsWith('|'))
             trimmed = trimmed[1..];
-        if (trimmed.EndsWith('|'))
+        if (MarkdownTableClipboard.EndsWithUnescapedPipe(trimmed))
             trimmed = trimmed[..^1];
 
         cells = SplitUnescapedPipes(trimmed);
@@ -705,9 +705,10 @@ public static class MarkdownRenderer
         var trimmed = cell.Trim();
         var leftAligned = trimmed.StartsWith(":", StringComparison.Ordinal);
         var rightAligned = trimmed.EndsWith(":", StringComparison.Ordinal);
+        // A lone ":" is both the left and the right colon; never trim past an empty cell.
         if (leftAligned)
             trimmed = trimmed[1..];
-        if (rightAligned)
+        if (rightAligned && trimmed.Length > 0)
             trimmed = trimmed[..^1];
 
         if (trimmed.Length < 3 || !trimmed.All(c => c == '-'))
@@ -731,10 +732,13 @@ public static class MarkdownRenderer
             trimmed.All(c => c == '*') ||
             trimmed.All(c => c == '_'));
 
-    private static bool TryGetHeading(string line, out int level, out string text)
+    /// <param name="textStart">Column where <paramref name="text"/> starts in the line (after the
+    /// marker and every space trimmed off), so source positions of images and links stay exact.</param>
+    private static bool TryGetHeading(string line, out int level, out string text, out int textStart)
     {
         level = 0;
         text = "";
+        textStart = 0;
 
         while (level < line.Length && level < 6 && line[level] == '#')
             level++;
@@ -742,7 +746,9 @@ public static class MarkdownRenderer
         if (level == 0 || level >= line.Length || line[level] != ' ')
             return false;
 
-        text = line[(level + 1)..].Trim();
+        var rest = line[(level + 1)..];
+        textStart = level + 1 + (rest.Length - rest.TrimStart().Length);
+        text = rest.Trim();
         return true;
     }
 
@@ -878,7 +884,7 @@ public static class MarkdownRenderer
         return label.Length > 0 &&
                target.Length > 0 &&
                (rawTarget.StartsWith('<') || IndexOfWhitespace(target) < 0) &&
-               LinkDetector.IsLink(target);
+               LinkDetector.IsLinkTarget(target);
     }
 
     private static string NormalizeReferenceLabel(string label)
@@ -921,7 +927,7 @@ public static class MarkdownRenderer
             return false;
         }
 
-        if (!references.TryGetValue(NormalizeReferenceLabel(key), out var found) || !LinkDetector.IsLink(found))
+        if (!references.TryGetValue(NormalizeReferenceLabel(key), out var found) || !LinkDetector.IsLinkTarget(found))
             return false;
 
         label = UnescapeMarkdownText(text[(start + 1)..labelEnd]);
@@ -986,6 +992,14 @@ public static class MarkdownRenderer
                 foreach (var inline in ParsePlainLinks(text[pos..next], createHyperlink))
                     yield return inline;
                 pos = next;
+                continue;
+            }
+
+            if (TryGetUncPath(text, pos, out var uncLength))
+            {
+                foreach (var inline in ParsePlainLinks(text.Substring(pos, uncLength), createHyperlink))
+                    yield return inline;
+                pos += uncLength;
                 continue;
             }
 
@@ -1090,6 +1104,12 @@ public static class MarkdownRenderer
                 linkRetryFrom = labelEnd < 0 ? text.Length : labelEnd + 1;
             }
 
+            if (text.AsSpan(pos).StartsWith("<br>", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return new LineBreak();
+                pos += 4;
+                continue;
+            }
             if (TryGetAutolink(text, pos, out var autolinkTarget, out var autolinkLength))
             {
                 yield return createHyperlink(autolinkTarget, autolinkTarget);
@@ -1173,6 +1193,29 @@ public static class MarkdownRenderer
         => darkMode
             ? new WpfSolidBrush(WpfColor.FromArgb(110, 255, 193, 7))
             : new WpfSolidBrush(WpfColor.FromArgb(150, 255, 213, 79));
+
+    /// <summary>
+    /// A UNC path written as plain text (<c>\\server\share\...</c>). Its leading "\\" would otherwise
+    /// be read as an escaped backslash, losing one and never reaching link detection. Only a word
+    /// start followed by a server name and a further "\" counts, so "\\*" and the like stay escapes.
+    /// </summary>
+    private static bool TryGetUncPath(string text, int start, out int length)
+    {
+        length = 0;
+        if (start + 2 >= text.Length || text[start] != '\\' || text[start + 1] != '\\' ||
+            !char.IsLetterOrDigit(text[start + 2]) ||
+            start > 0 && (char.IsLetterOrDigit(text[start - 1]) || text[start - 1] is '\\' or ':'))
+            return false;
+        var end = start + 2;
+        while (end < text.Length && !char.IsWhiteSpace(text[end]) && text[end] is not ('"' or '<' or '>' or '|'))
+            end++;
+        if (text.IndexOf('\\', start + 2, end - start - 2) < 0)
+            return false;
+        if (text.AsSpan(start + 2, end - start - 2).Contains("\\\\", StringComparison.Ordinal))
+            return false;
+        length = end - start;
+        return true;
+    }
 
     private static bool TryGetEscapedMarkdownChar(string text, int start, out char escapedChar)
     {

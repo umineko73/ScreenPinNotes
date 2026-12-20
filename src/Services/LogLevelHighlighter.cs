@@ -170,24 +170,68 @@ public static class LogLevelHighlighter
 
     /// <summary>
     /// 前回表示していた内容から、今回増えた分だけを返す。tail は行数を保ったまま
-    /// 窓がずれていくので単純な差分では取れない。直前の最終行を今回の内容の
-    /// 末尾側から探し、その後ろを新着とみなす。見当たらなければ全体を新着として扱う。
+    /// 窓がずれていくので単純な差分では取れない。前回の末尾の何行かが今回の先頭と
+    /// 一致する、いちばん長い重なりを探し、その後ろを新着とみなす（同じ行が何度も
+    /// 出るログでも、最後に出た位置を境目と取り違えない）。前回の最終行は書きかけの
+    /// こともあるので、今回の対応する行の頭と一致すればよい（その行は新着に含める）。
+    /// 重なりが見当たらなければ全体を新着として扱う。
     /// </summary>
     public static string GetAppendedText(string previous, string current)
     {
         if (string.IsNullOrEmpty(previous)) return current;
         // 窓がずれず、末尾に足されただけの場合。
-        if (current.StartsWith(previous, StringComparison.Ordinal)) return current[previous.Length..];
+        if (current.StartsWith(previous, StringComparison.Ordinal))
+        {
+            var lastBreak = previous.LastIndexOfAny(['\r', '\n']);
+            var appended = current[previous.Length..];
+            if (lastBreak != previous.Length - 1)
+            {
+                var completedLine = current[(lastBreak + 1)..].Split(['\r', '\n'], 2)[0];
+                if (ContainsError(completedLine) && !ContainsError(appended))
+                    return current[(lastBreak + 1)..];
+            }
+            return appended;
+        }
 
-        var anchor = SplitLines(previous).LastOrDefault(line => line.Length > 0);
-        if (anchor == null) return current;
+        var old = TrimTrailingEmpty(SplitLines(previous));
+        var now = TrimTrailingEmpty(SplitLines(current));
+        if (old.Length == 0) return current;
 
-        var lines = SplitLines(current);
-        for (var i = lines.Length - 1; i >= 0; i--)
-            if (string.Equals(lines[i], anchor, StringComparison.Ordinal))
-                return string.Join('\n', lines[(i + 1)..]);
-
+        if (now.Length == 0) return current;
+        // KMP finds every suffix of the old complete lines matching a prefix of the new lines.
+        var prefix = new int[now.Length];
+        for (var i = 1; i < now.Length; i++)
+        {
+            var j = prefix[i - 1];
+            while (j > 0 && !string.Equals(now[i], now[j], StringComparison.Ordinal)) j = prefix[j - 1];
+            if (string.Equals(now[i], now[j], StringComparison.Ordinal)) j++;
+            prefix[i] = j;
+        }
+        var matched = 0;
+        for (var i = 0; i < old.Length - 1; i++)
+        {
+            while (matched > 0 && (matched == now.Length || !string.Equals(old[i], now[matched], StringComparison.Ordinal)))
+                matched = prefix[matched - 1];
+            if (matched < now.Length && string.Equals(old[i], now[matched], StringComparison.Ordinal)) matched++;
+        }
+        while (true)
+        {
+            if (matched < now.Length && now[matched].StartsWith(old[^1], StringComparison.Ordinal) && old[^1].Length > 0)
+            {
+                var exact = string.Equals(old[^1], now[matched], StringComparison.Ordinal);
+                return string.Join('\n', now[(exact ? matched + 1 : matched)..]);
+            }
+            if (matched == 0) break;
+            matched = prefix[matched - 1];
+        }
         return current;
+    }
+
+    private static string[] TrimTrailingEmpty(string[] lines)
+    {
+        var count = lines.Length;
+        while (count > 0 && lines[count - 1].Length == 0) count--;
+        return lines[..count];
     }
 
     private static string[] SplitLines(string text)

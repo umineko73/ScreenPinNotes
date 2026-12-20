@@ -22,8 +22,8 @@ public static class MarkdownFormatting
     public sealed record Edit(int Start, int Length, string Replacement, int SelectionStart, int SelectionLength);
 
     // 行頭のマーカー（見出し / 箇条書き / チェックリスト / 番号付き）。
-    private static readonly Regex LineMarker = new(@"^(#{1,6} |[-*+] (?:\[[ xX]\] )?|\d{1,9}[.)] )");
-    private static readonly Regex NumberMarker = new(@"^\d{1,9}[.)] ");
+    private static readonly Regex LineMarker = new(@"^(#{1,6} |[-*+] (?:\[[ xX]\] )?|[0-9]{1,9}[.)] )");
+    private static readonly Regex NumberMarker = new(@"^[0-9]{1,9}[.)] ");
     // チェックリストは未チェックとチェック済みを同じ書式として扱う。
     private static readonly Regex TaskMarker = new(@"^[-*+] \[[ xX]\] ");
 
@@ -90,7 +90,8 @@ public static class MarkdownFormatting
     private static readonly Regex[] InlineSpans =
     [
         new(@"`(?<c>[^`\n]+)`"),
-        new(@"(?<!!)\[(?<c>[^\]\n]+)\]\([^)\n]*\)"),
+        // A target in <...> (what the link editor writes) may contain ")".
+        new(@"(?<!!)\[(?<c>[^\]\n]+)\]\((?:<[^>\n]*>|[^)\n]*)\)"),
         new(@"\*\*(?=\S)(?<c>[^\n]*?\S)\*\*"),
         new(@"__(?=\S)(?<c>[^\n]*?\S)__"),
         new(@"~~(?=\S)(?<c>[^\n]*?\S)~~"),

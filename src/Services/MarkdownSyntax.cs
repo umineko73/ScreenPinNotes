@@ -51,7 +51,7 @@ public static class MarkdownSyntax
 
         label = UnescapeMarkdownText(text[(start + 1)..labelEnd]);
         length = labelEnd + 1 + targetLength - start;
-        return LinkDetector.IsLink(target);
+        return LinkDetector.IsLinkTarget(target);
     }
 
     internal static bool TryGetWikiImage(string text, int start, out string target, out int length, out double? width, out double? height)

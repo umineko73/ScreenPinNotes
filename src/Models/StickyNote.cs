@@ -107,6 +107,56 @@ public class StickyNote
     public bool HasReminder =>
         Reminder?.NextAt != null;
 
+    /// <summary>
+    /// Replaces values a hand-edited or damaged meta.json can carry but a note window cannot use
+    /// (negative or non-finite sizes, null collections, out-of-range days). One bad note must not
+    /// stop the others from opening at startup.
+    /// </summary>
+    public void RepairLoadedValues()
+    {
+        static double Finite(double value, double fallback) => double.IsFinite(value) ? value : fallback;
+        static double Positive(double value, double fallback) => double.IsFinite(value) && value > 0 ? value : fallback;
+        static double? FiniteOrNull(double? value) => value is { } v && double.IsFinite(v) ? v : null;
+        static double? PositiveOrNull(double? value) => value is { } v && double.IsFinite(v) && v > 0 ? v : null;
+
+        X = Finite(X, 100);
+        Y = Finite(Y, 100);
+        Width = Positive(Width, 260);
+        Height = Positive(Height, 220);
+        FoldedX = FiniteOrNull(FoldedX);
+        FoldedY = FiniteOrNull(FoldedY);
+        FoldedWidth = PositiveOrNull(FoldedWidth);
+        ManualFoldedWidth = PositiveOrNull(ManualFoldedWidth);
+        EditWidth = PositiveOrNull(EditWidth);
+        EditHeight = PositiveOrNull(EditHeight);
+        FontSize = Positive(FontSize, 13);
+        TitleFontSize = Positive(TitleFontSize, 12);
+        OpacityPercent = Math.Clamp(OpacityPercent, 10, 100);
+        PositionScale = Positive(PositionScale, 0);
+        ColorKey ??= "yellow";
+        Icon ??= "";
+        FontFamily ??= "Yu Gothic UI";
+        PositionLayout ??= "";
+        OtherLayoutPositions = (OtherLayoutPositions ?? []).Where(position => position != null).ToList();
+        foreach (var position in OtherLayoutPositions)
+        {
+            position.Layout ??= "";
+            position.X = Finite(position.X, 100);
+            position.Y = Finite(position.Y, 100);
+            position.FoldedX = FiniteOrNull(position.FoldedX);
+            position.FoldedY = FiniteOrNull(position.FoldedY);
+            position.Scale = Positive(position.Scale, 0);
+        }
+        ExternalImageWidthOverrides ??= [];
+        if (Reminder is { } reminder)
+        {
+            reminder.WeekDays = (reminder.WeekDays ?? []).Where(Enum.IsDefined).ToList();
+            reminder.MonthWeeks = (reminder.MonthWeeks ?? []).Where(week => week is >= 1 and <= 5).ToList();
+            reminder.MonthDay = Math.Clamp(reminder.MonthDay, 1, 31);
+            reminder.Recurrence ??= "None";
+        }
+    }
+
     public static string CreateDefaultTitle(DateTime timestamp)
         => $"{timestamp:yyyy/MM/dd}({JapaneseDayNames[(int)timestamp.DayOfWeek]}) {timestamp:HH:mm:ss}";
 

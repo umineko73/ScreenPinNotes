@@ -55,7 +55,7 @@ public sealed class LinkEditDialog : Window
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
         ok.Click += (_, _) =>
         {
-            if (string.IsNullOrWhiteSpace(LinkTarget) || LinkTarget.IndexOfAny(['\r', '\n', '<', '>']) >= 0 || !LinkDetector.IsLink(LinkTarget))
+            if (string.IsNullOrWhiteSpace(LinkTarget) || LinkTarget.IndexOfAny(['\r', '\n', '<', '>']) >= 0 || !LinkDetector.IsLinkTarget(LinkTarget))
             {
                 ConfirmationDialog.Inform(this, LocalizationService.T("InvalidLinkTarget"), Title, DialogKind.Warning);
                 _url.Focus();

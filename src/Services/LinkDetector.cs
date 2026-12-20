@@ -53,6 +53,19 @@ public static class LinkDetector
     public static bool IsLink(string text)
         => !string.IsNullOrWhiteSpace(text) && Pattern.IsMatch(text.Trim());
 
+    /// <summary>
+    /// Whether a Markdown link target (what a click hands to the shell) is an address: it has to
+    /// start with a URL or a Windows path. <see cref="IsLink"/> only finds one somewhere in the text,
+    /// which let "<c>[x](&lt;read https://example.org&gt;)</c>" pass with the whole string as target.
+    /// The rest of the target may hold characters <see cref="IsExactLink"/> rejects, such as "|" in a URL.
+    /// </summary>
+    public static bool IsLinkTarget(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var match = Pattern.Match(text.Trim());
+        return match.Success && match.Index == 0;
+    }
+
     public static bool IsExactLink(string text)
     {
         var trimmed = text.Trim();

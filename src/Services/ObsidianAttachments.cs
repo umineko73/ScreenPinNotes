@@ -53,7 +53,9 @@ public sealed class ObsidianAttachments
                 try
                 {
                     using var config = JsonDocument.Parse(File.ReadAllText(configPath));
-                    if (config.RootElement.TryGetProperty("attachmentFolderPath", out var value) && value.ValueKind == JsonValueKind.String)
+                    // A valid file that is not an object ([] or "text") has no settings; keep searching the vault.
+                    if (config.RootElement.ValueKind == JsonValueKind.Object &&
+                        config.RootElement.TryGetProperty("attachmentFolderPath", out var value) && value.ValueKind == JsonValueKind.String)
                     {
                         var folder = value.GetString()!;
                         var relative = folder == "." || folder.StartsWith("./", StringComparison.Ordinal);

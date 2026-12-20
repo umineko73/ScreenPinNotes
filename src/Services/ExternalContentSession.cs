@@ -3,7 +3,7 @@ namespace ScreenPinNotes.Services;
 public readonly record struct ExternalContentReadResult(bool Success, string Content);
 
 /// <summary>
-/// Coalesces refreshes into one reader. Only the latest requested result may reach the UI.
+/// Coalesces refreshes into one reader. Log sessions can show overtaken results.
 /// The dispatcher callback is supplied by the view; this class has no WPF dependency.
 /// </summary>
 public sealed class ExternalContentSession(
@@ -11,7 +11,8 @@ public sealed class ExternalContentSession(
     Func<Action, Task> dispatch,
     Action<string> apply,
     Func<int> minIntervalMs,
-    Func<int> retryIntervalMs) : IDisposable
+    Func<int> retryIntervalMs,
+    bool allowOvertakenResults = true) : IDisposable
 {
     private readonly object _gate = new();
     private readonly CancellationTokenSource _lifetime = new();
@@ -68,7 +69,9 @@ public sealed class ExternalContentSession(
                     {
                         lock (_gate)
                         {
-                            if (_disposed || generation != _generation) return;
+                            // Tail logs need intermediate reads to avoid starvation.
+                            // Ordinary files discard a read overtaken by a later change.
+                            if (_disposed || (!allowOvertakenResults && generation != _generation)) return;
                             apply(result.Content);
                         }
                     }).ConfigureAwait(false);

@@ -100,7 +100,8 @@ public class MarkdownRendererTests
         => Assert.Equal(13, MarkdownRenderer.GetFirstLineFontSize(text, 13, ignoreHeadingSize: true));
 
     private static Hyperlink CreateHyperlink(string label, string target)
-        => new(new Run(label)) { NavigateUri = new Uri("about:" + target, UriKind.Absolute) };
+        // Like the note window's factory, keep the raw target: a UNC path such as \\a\b is not a valid Uri.
+        => new(new Run(label)) { Tag = target };
 
     [Fact]
     public void Render_Heading_ProducesBoldParagraphWithHeadingText()

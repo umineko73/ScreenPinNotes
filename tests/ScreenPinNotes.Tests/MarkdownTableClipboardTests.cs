@@ -20,6 +20,16 @@ namespace ScreenPinNotes.Tests;
 public class MarkdownTableClipboardTests
 {
     [Fact]
+    public void QuotedCellsRoundTripThroughMarkdown()
+    {
+        var input = "id\tvalue\r\n1\t\"first\nsecond\"\r\n2\t\"a\tb\"";
+        Assert.True(MarkdownTableClipboard.TryTabularTextToMarkdownTable(input, true, out var markdown));
+        Assert.True(MarkdownTableClipboard.TryMarkdownTableToTabularText(markdown, out var output));
+        var rows = MarkdownTableClipboard.ParseTabularText(output);
+        Assert.Equal(["1", "first<br>second"], rows[1]);
+        Assert.Equal(["2", "a\tb"], rows[2]);
+    }
+    [Fact]
     public void TryTabularTextToMarkdownTable_WithHeaderRow_ProducesHeaderAndSeparator()
     {
         var tsv = "Status\tCount\nDone\t12\nRemaining\t3";

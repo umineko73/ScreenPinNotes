@@ -172,7 +172,8 @@ public partial class StickyNoteWindow
             action => _uiDispatcher.InvokeAsync(action).Task,
             ApplyExternalContent,
             () => settings.MinRefreshIntervalMs,
-            () => Math.Max(settings.PollIntervalMs, settings.MinRefreshIntervalMs));
+            () => Math.Max(settings.PollIntervalMs, settings.MinRefreshIntervalMs),
+            allowOvertakenResults: source.ExternalTailMode);
     }
 
     private void ApplyExternalContent(string content)

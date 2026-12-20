@@ -9,8 +9,8 @@ public class NoteSaveCoordinatorTests
     [Fact]
     public void UnchangedNotesAreSkipped_DirectAndNestedEditsAreSaved()
     {
-        var writes = new List<NoteSnapshot>();
-        var saves = new NoteSaveCoordinator(writes.Add);
+        var writes = new List<(NoteSnapshot Snapshot, NoteSnapshotPart Part)>();
+        var saves = new NoteSaveCoordinator((snapshot, part) => writes.Add((snapshot, part)));
         var note = new StickyNote { Content = "one", Reminder = new() { NextAt = DateTime.Today } };
         Assert.True(saves.Save(note));
         Assert.False(saves.Save(note));
@@ -20,9 +20,13 @@ public class NoteSaveCoordinatorTests
         Assert.True(saves.Save(note));
         note.Content = "two";
         Assert.True(saves.Save(note));
-        Assert.Equal(4, writes.Count);
-        Assert.Equal("one", writes[0].Content);
-        Assert.Equal("two", writes[^1].Content);
+        // The first save writes both files; later saves write only the file that changed.
+        Assert.Equal(
+            [NoteSnapshotPart.Metadata, NoteSnapshotPart.Content, NoteSnapshotPart.Metadata,
+             NoteSnapshotPart.Metadata, NoteSnapshotPart.Content],
+            writes.Select(write => write.Part));
+        Assert.Equal("one", writes[1].Snapshot.Content);
+        Assert.Equal("two", writes[^1].Snapshot.Content);
     }
 
     [Fact]
@@ -30,10 +34,10 @@ public class NoteSaveCoordinatorTests
     {
         var fail = true;
         var written = new List<string>();
-        var saves = new NoteSaveCoordinator(snapshot =>
+        var saves = new NoteSaveCoordinator((snapshot, part) =>
         {
             if (snapshot.Id == "first" && fail) throw new IOException("Unavailable");
-            written.Add(snapshot.Id);
+            if (part == NoteSnapshotPart.Content) written.Add(snapshot.Id);
         });
         var first = new StickyNote { Id = "first" };
         var second = new StickyNote { Id = "second" };

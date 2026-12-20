@@ -4,10 +4,29 @@ namespace ScreenPinNotes.Tests;
 
 public class ExternalContentSessionTests
 {
+    [Fact]
+    public async Task NormalNotesDiscardOvertakenRead()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<ExternalContentReadResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var applied = new List<string>();
+        var count = 0;
+        using var session = new ExternalContentSession(_ =>
+        {
+            if (Interlocked.Increment(ref count) == 1) { started.SetResult(); return release.Task; }
+            return Task.FromResult(new ExternalContentReadResult(true, "latest"));
+        }, Dispatch, applied.Add, () => 0, () => 200, allowOvertakenResults: false);
+        session.Request();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Request();
+        release.SetResult(new(true, ""));
+        await session.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(["latest"], applied);
+    }
     private static Task Dispatch(Action action) { action(); return Task.CompletedTask; }
 
     [Fact]
-    public async Task MultipleRequestsShareOneReader_AndDiscardObsoleteResults()
+    public async Task MultipleRequestsShareOneReader_AndEndOnTheNewestResult()
     {
         var first = new TaskCompletionSource<ExternalContentReadResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var applied = new List<string>();
@@ -25,10 +44,11 @@ public class ExternalContentSessionTests
         session.Request();
         session.Request();
         Assert.Equal(1, reads);
-        first.SetResult(new(true, "obsolete"));
+        first.SetResult(new(true, "older"));
         await session.Completion.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(2, reads);
-        Assert.Equal(["latest"], applied);
+        // The overtaken read is still newer than what was shown; the newest one is applied last.
+        Assert.Equal(["older", "latest"], applied);
     }
 
     [Fact]

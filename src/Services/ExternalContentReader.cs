@@ -151,6 +151,8 @@ public static class ExternalContentReader
         var length = stream.Length;
         if (length == 0)
             return "";
+        if (DetectUtf16(stream, length) is { } utf16)
+            return ReadTailUtf16(stream, length, lineCount, utf16, cancellationToken);
 
         var buffer = new byte[TailReadChunkBytes];
         var newlinesNeeded = lineCount;
@@ -190,6 +192,63 @@ public static class ExternalContentReader
         // Strip the UTF-8 preamble only when the selected tail starts at byte 0.
         var offset = position == 0 && result.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? 3 : 0;
         return Encoding.UTF8.GetString(result, offset, result.Length - offset);
+    }
+
+    /// <summary>UTF-16 with a byte order mark (e.g. Windows PowerShell 5.1's <c>&gt;</c> redirection), or null.</summary>
+    private static Encoding? DetectUtf16(FileStream stream, long length)
+    {
+        if (length < 2) return null;
+        Span<byte> bom = stackalloc byte[2];
+        stream.Seek(0, SeekOrigin.Begin);
+        if (stream.Read(bom) != 2) return null;
+        return bom[0] == 0xFF && bom[1] == 0xFE ? Encoding.Unicode
+            : bom[0] == 0xFE && bom[1] == 0xFF ? Encoding.BigEndianUnicode
+            : null;
+    }
+
+    /// <summary>
+    /// The UTF-16 version of <see cref="ReadTail"/>: newlines are two-byte units, so they are
+    /// looked for only at even offsets after the 2-byte BOM (a 0x0A byte alone may be half of
+    /// any character). A trailing odd byte (a unit still being written) is left out.
+    /// </summary>
+    private static string ReadTailUtf16(FileStream stream, long length, int lineCount, Encoding encoding,
+        CancellationToken cancellationToken)
+    {
+        const long dataStart = 2;
+        var bigEndian = encoding.CodePage == Encoding.BigEndianUnicode.CodePage;
+        var end = dataStart + (length - dataStart) / 2 * 2;
+        var buffer = new byte[TailReadChunkBytes];
+        var newlinesNeeded = lineCount;
+        var position = end;
+        var start = dataStart;
+
+        while (position > dataStart)
+        {
+            var chunkSize = (int)Math.Min(TailReadChunkBytes, position - dataStart);
+            position -= chunkSize;
+            stream.Seek(position, SeekOrigin.Begin);
+            var read = ReadExact(stream, buffer, chunkSize, cancellationToken);
+            for (var i = read - 2; i >= 0; i -= 2)
+            {
+                var isNewline = bigEndian
+                    ? buffer[i] == 0 && buffer[i + 1] == (byte)'\n'
+                    : buffer[i] == (byte)'\n' && buffer[i + 1] == 0;
+                // The newline that ends the file only ends the last line.
+                if (!isNewline || position + i == end - 2)
+                    continue;
+                if (--newlinesNeeded <= 0)
+                {
+                    start = position + i + 2;
+                    position = dataStart;
+                    break;
+                }
+            }
+        }
+
+        var result = new byte[end - start];
+        stream.Seek(start, SeekOrigin.Begin);
+        ReadExact(stream, result, result.Length, cancellationToken);
+        return encoding.GetString(result);
     }
 
     internal static int ReadExact(Stream stream, byte[] buffer, int count, CancellationToken cancellationToken = default)

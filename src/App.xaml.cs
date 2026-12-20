@@ -178,7 +178,11 @@ public partial class App : System.Windows.Application, INoteWindowHost
         // 「起動時に表示しない」ときも付箋ごとの非表示は書き換えない。トレイの
         // 「すべて表示」や二重起動時の全表示で、普段どおりに出てくる。
         foreach (var note in notes)
-            OpenNoteWindow(note, show: !_settings.StartHidden);
+        {
+            // One note that cannot be opened must not keep the rest closed or the reminders stopped.
+            try { OpenNoteWindow(note, show: !_settings.StartHidden); }
+            catch (Exception ex) { ErrorReporter.ReportNonFatal($"Open note {note.Id}", ex); }
+        }
         ForgetLastActiveNote();
 
         StartReminderTimer();

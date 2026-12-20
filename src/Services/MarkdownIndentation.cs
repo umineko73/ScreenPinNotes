@@ -150,9 +150,9 @@ public static partial class MarkdownIndentation
         return new Edit(caret, 0, inserted, caret + inserted.Length, 0);
     }
 
-    [GeneratedRegex(@"^[ \t\u3000]*(?:[-*+]|\d{1,9}[.)])[ \t]")]
+    [GeneratedRegex(@"^[ \t\u3000]*(?:[-*+]|[0-9]{1,9}[.)])[ \t]")]
     private static partial Regex ListItemPattern();
 
-    [GeneratedRegex(@"^(?<indent>[ \t\u3000]*)(?:(?<bullet>[-*+])|(?<number>\d{1,9})(?<delimiter>[.)]))[ \t](?<task>\[[ xX]\] )?")]
+    [GeneratedRegex(@"^(?<indent>[ \t\u3000]*)(?:(?<bullet>[-*+])|(?<number>[0-9]{1,9})(?<delimiter>[.)]))[ \t](?<task>\[[ xX]\] )?")]
     private static partial Regex ListMarkerPattern();
 }

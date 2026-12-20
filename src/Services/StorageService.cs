@@ -90,7 +90,7 @@ public class StorageService
 
     public static string GetStorageRootFromSelectedFolder(string selectedFolder)
     {
-        var fullPath = Path.GetFullPath(selectedFolder);
+        var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(selectedFolder));
         return string.Equals(Path.GetFileName(fullPath), "ScreenPinNotes", StringComparison.OrdinalIgnoreCase)
             ? fullPath
             : Path.Combine(fullPath, "ScreenPinNotes");
@@ -98,7 +98,7 @@ public class StorageService
 
     public static string GetSelectableFolderFromStorageRoot(string storageRoot)
     {
-        var fullPath = Path.GetFullPath(storageRoot);
+        var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(storageRoot));
         return string.Equals(Path.GetFileName(fullPath), "ScreenPinNotes", StringComparison.OrdinalIgnoreCase)
             ? Path.GetDirectoryName(fullPath) ?? fullPath
             : fullPath;
@@ -136,7 +136,8 @@ public class StorageService
 
     public static string GetStorageRootFromLegacyNotesRoot(string notesRoot)
     {
-        var fullPath = Path.GetFullPath(notesRoot);
+        // "...\notes\" has an empty file name; trim the separator first (a drive root keeps its own).
+        var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(notesRoot));
         return string.Equals(Path.GetFileName(fullPath), "notes", StringComparison.OrdinalIgnoreCase)
             ? Path.GetDirectoryName(fullPath) ?? fullPath
             : fullPath;
@@ -229,6 +230,7 @@ public class StorageService
                 var note = JsonSerializer.Deserialize<StickyNote>(
                     File.ReadAllText(metaPath, Encoding.UTF8), JsonOptions);
                 if (note == null) throw new JsonException("Note metadata must contain an object.");
+                note.RepairLoadedValues();
 
                 var noteId = Path.GetFileName(dir);
                 if (!IsSafeNoteId(noteId))
@@ -287,8 +289,10 @@ public class StorageService
     public void SaveNote(StickyNote note)
     {
         var dir = GetNoteDirectoryPath(note.Id);
-        if (!File.Exists(Path.Combine(dir, "meta.json")) || !File.Exists(Path.Combine(dir, "content.md")))
-            _saves.Forget(note.Id);
+        if (!File.Exists(Path.Combine(dir, "meta.json")))
+            _saves.ForgetPart(note.Id, NoteSnapshotPart.Metadata);
+        if (!File.Exists(Path.Combine(dir, "content.md")))
+            _saves.ForgetPart(note.Id, NoteSnapshotPart.Content);
         _saves.Save(note);
     }
 
@@ -373,23 +377,44 @@ public class StorageService
 
     public void ExportNotesToZip(string zipPath)
     {
+        // An unavailable source must never replace a previous backup with an empty archive.
+        if (!Directory.Exists(_notesRoot))
+            throw new DirectoryNotFoundException("The notes folder is unavailable.");
         var fullZipPath = Path.GetFullPath(zipPath);
         Directory.CreateDirectory(Path.GetDirectoryName(fullZipPath)!);
-        if (File.Exists(fullZipPath))
-            File.Delete(fullZipPath);
+        // Build next to the destination and replace it only once the archive is complete,
+        // so a note that cannot be read never costs the user the previous good backup.
+        var temporaryZipPath = fullZipPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var archive = ZipFile.Open(temporaryZipPath, ZipArchiveMode.Create))
+            {
+                AddNotesToArchive(archive, fullZipPath, temporaryZipPath);
+            }
+            File.Move(temporaryZipPath, fullZipPath, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(temporaryZipPath); }
+            catch { /* Best effort: a leftover .tmp is harmless. */ }
+        }
+    }
 
-        using var archive = ZipFile.Open(fullZipPath, ZipArchiveMode.Create);
-        if (!Directory.Exists(_notesRoot))
-            return;
-
+    private void AddNotesToArchive(ZipArchive archive, string fullZipPath, string temporaryZipPath)
+    {
         foreach (var file in Directory.EnumerateFiles(_notesRoot, "*", SearchOption.AllDirectories))
         {
-            if (string.Equals(Path.GetFullPath(file), fullZipPath, StringComparison.OrdinalIgnoreCase))
+            var fullFile = Path.GetFullPath(file);
+            if (string.Equals(fullFile, fullZipPath, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fullFile, temporaryZipPath, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             var relativePath = Path.GetRelativePath(_notesRoot, file)
                 .Replace(Path.DirectorySeparatorChar, '/')
                 .Replace(Path.AltDirectorySeparatorChar, '/');
+            // Leftover import work folders (.import-* / .backup-*) are not notes; Load skips them too.
+            if (relativePath.Contains('/') && relativePath.StartsWith('.'))
+                continue;
             archive.CreateEntryFromFile(file, "notes/" + relativePath, CompressionLevel.Optimal);
         }
     }
@@ -412,7 +437,11 @@ public class StorageService
                 ? Path.Combine(stagingRoot, "notes")
                 : stagingRoot;
             var stagingStorage = new StorageService(stagingRoot, extractedNotesRoot);
-            var notes = stagingStorage.Load();
+            // The archive's copies are imported as they are: do not reach out to the files
+            // external notes point at, and count notes that could not be read as skipped.
+            var staged = stagingStorage.LoadWithDiagnostics(refreshExternalContent: false);
+            var notes = staged.Value;
+            skipped += staged.Issues.Count;
 
             Directory.CreateDirectory(_notesRoot);
             foreach (var note in notes)
@@ -424,7 +453,8 @@ public class StorageService
                 }
 
                 var sourceDir = stagingStorage.GetNoteDirectoryPath(note.Id);
-                if (!Directory.Exists(sourceDir))
+                // A note without its body is incomplete; overwriting with it would empty the existing note.
+                if (!Directory.Exists(sourceDir) || !File.Exists(Path.Combine(sourceDir, "content.md")))
                 {
                     skipped++;
                     continue;
@@ -488,12 +518,14 @@ public class StorageService
 
     // ─── 内部：ファイル書き込み（アトミック） ───────────────────
 
-    private void WriteSnapshot(NoteSnapshot snapshot)
+    private void WriteSnapshot(NoteSnapshot snapshot, NoteSnapshotPart part)
     {
         var dir = GetNoteDirectoryPath(snapshot.Id);
         Directory.CreateDirectory(dir);
-        AtomicWrite(Path.Combine(dir, "meta.json"), snapshot.Metadata);
-        AtomicWrite(Path.Combine(dir, "content.md"), snapshot.Content);
+        if (part == NoteSnapshotPart.Metadata)
+            AtomicWrite(Path.Combine(dir, "meta.json"), snapshot.Metadata);
+        else
+            AtomicWrite(Path.Combine(dir, "content.md"), snapshot.Content);
     }
 
     private static void WriteNoteMetaOnly(string dir, StickyNote note)
