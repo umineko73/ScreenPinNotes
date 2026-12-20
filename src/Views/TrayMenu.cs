@@ -113,7 +113,7 @@ public static class TrayMenu
     }
 
     /// <summary>マウスの位置にメニューを開く。</summary>
-    public static void Show(IEnumerable<TrayMenuEntry> entries, bool dark)
+    public static ContextMenu Show(IEnumerable<TrayMenuEntry> entries, bool dark)
     {
         var menu = Build(entries, dark);
         // トレイから開いたメニューは、アプリが前面にいないと外側のクリックで閉じない。
@@ -125,6 +125,7 @@ public static class TrayMenu
             menu.Focus();
         };
         menu.IsOpen = true;
+        return menu;
     }
 
     private static ControlTemplate? _menuTemplate;

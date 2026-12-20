@@ -43,6 +43,10 @@ public partial class App : System.Windows.Application, INoteWindowHost
     private readonly DispatcherTimer _reminderTimer = new();
     private readonly ReminderDelivery _reminderDelivery = new();
     private bool _shuttingDown;
+    // The user chose Exit, but a failed save can still call it off. Until then notes must keep
+    // behaving normally; in particular, a closed note window is hidden rather than destroyed.
+    private bool _exitRequested;
+    private bool Exiting => _shuttingDown || _exitRequested;
     private GlobalNoteHotkey? _newNoteHotkey;
     private GlobalNoteHotkey? _clipboardNoteHotkey;
     public string NewNoteHotkeyError { get; private set; } = "";
@@ -50,7 +54,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
     // リマインダーの編集中・キーの指定中・一括処理中は割り込まない。
     private bool CanRunGlobalHotkey()
-        => !_shuttingDown && _openReminderDialogs == 0 && _settingsWindow?.IsCapturingHotkey != true && !_windows.Any(w => !w.IsEnabled);
+        => !Exiting && _openReminderDialogs == 0 && _settingsWindow?.IsCapturingHotkey != true && !_windows.Any(w => !w.IsEnabled);
 
     public bool TrySetNewNoteHotkey(string gesture)
     {
@@ -145,7 +149,13 @@ public partial class App : System.Windows.Application, INoteWindowHost
         SessionEnding += (_, _) =>
         {
             _shuttingDown = true;
-            FlushAndSave();
+            try { FlushAndSave(); }
+            catch
+            {
+                // The app keeps running if the sign-out is called off, and must still be able to exit.
+                _shuttingDown = false;
+                throw;
+            }
         };
 
         var settingsLoad = _storage.LoadSettingsWithDiagnostics();
@@ -1068,7 +1078,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
             Multiselect = false,
         };
 
-        if (dialog.ShowDialog() == DialogResult.OK)
+        if (DetachedDialogOwner.Show(dialog) == DialogResult.OK)
             AddExternalFileNote(dialog.FileName);
     }
 
@@ -1076,6 +1086,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
     public void AddExternalFileNote(string filePath)
     {
+        if (Exiting) return; // chosen in a dialog that was still open when the app was told to exit
         var fullPath = Path.GetFullPath(filePath);
         // .log は育ち続けるログの前提が強いので、既定で tail 表示にする。
         // tail は末尾しか読まないので、巨大ファイルでもサイズ上限に引っかからない。
@@ -1361,6 +1372,8 @@ public partial class App : System.Windows.Application, INoteWindowHost
         }
         foreach (var win in due)
         {
+            // Exiting closes the alert of the note before this one. Leave the rest due for the next start.
+            if (Exiting) return;
             var note = win.ViewModel.Model;
             if (note.Reminder?.NextAt is not DateTime nextAt)
                 continue;
@@ -1450,10 +1463,41 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
     private void ExitApp()
     {
+        if (Exiting) return;
+        _exitRequested = true;
+        SaveBeforeExit(); // before closing anything, so that a failure leaves the open dialogs alone
+        NativeDialogs.CloseThen(FinishExit);
+    }
+
+    /// <summary>
+    /// Closing the dialogs takes a moment in which a note can still be edited. Save again while the exit can still
+    /// be called off: after Shutdown the app ends even if OnExit cannot save, and those changes would be lost.
+    /// </summary>
+    private void FinishExit()
+    {
+        // Nothing may be typed between this save and the end.
+        var editable = _windows.Where(w => w.IsEnabled).ToList();
+        foreach (var window in editable) window.IsEnabled = false;
+        try { SaveBeforeExit(); }
+        catch
+        {
+            foreach (var window in editable) window.IsEnabled = true;
+            throw;
+        }
         _shuttingDown = true;
-        FlushAndSave();
         _trayIcon?.Dispose();
         Shutdown();
+    }
+
+    private void SaveBeforeExit()
+    {
+        try { FlushAndSave(); }
+        catch
+        {
+            // The app keeps running so that nothing is lost; the user must be able to exit once saving works.
+            _exitRequested = false;
+            throw;
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
