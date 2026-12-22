@@ -1,0 +1,138 @@
+// 付箋に出す文字を作る。ファイルにも Orca にも触れない
+export type AgentRow = {
+  id: string
+  agent: string | null
+  title: string | null
+  workspace: string
+  state: string
+  since: number
+}
+
+export type Language = 'en' | 'ja'
+
+type Words = {
+  /** 自分が書いたファイルの目印を兼ねる。変えると、前の版のファイルを引き継げなくなる。 */
+  marker: string
+  needsYou: string
+  finished: string
+  working: string
+  unknown: string
+  none: string
+  untitled: string
+  stopped: string
+  unreadable: string
+  cannotWrite: string
+  count: (label: string, count: number) => string
+  since: (time: string) => string
+}
+
+export const WORDS: Record<Language, Words> = {
+  en: {
+    marker: 'This file is rewritten automatically by the Status Note plugin for Orca.',
+    needsYou: 'Needs you',
+    finished: 'Finished',
+    working: 'Working',
+    unknown: 'Unknown',
+    none: 'No agents',
+    untitled: 'Untitled',
+    stopped: 'Orca is not running',
+    unreadable: 'Cannot read the status from Orca',
+    cannotWrite: 'Note not updated',
+    count: (label, count) => `${label} ${count}`,
+    since: (time) => `since ${time}`
+  },
+  ja: {
+    marker: 'この内容は Orca の Status Note が自動で書き換えます。',
+    needsYou: '返事待ち',
+    finished: '応答終了',
+    working: '実行中',
+    unknown: '状態不明',
+    none: 'AIの作業なし',
+    untitled: '名前なし',
+    stopped: 'Orcaは停止中',
+    unreadable: 'Orcaの状態を読めません',
+    cannotWrite: '付箋に書けません',
+    count: (label, count) => `${label}${count}`,
+    since: (time) => `${time}から`
+  }
+}
+
+export function pickLanguage(setting: unknown, locale: string): Language {
+  if (setting === 'en' || setting === 'ja') return setting
+  return locale.toLowerCase().startsWith('ja') ? 'ja' : 'en'
+}
+
+/** 言語を切り替えたあとのファイルも引き継ぐ。 */
+const KNOWN_MARKERS = [WORDS.en.marker, WORDS.ja.marker]
+
+export function isOurs(text: string): boolean {
+  return KNOWN_MARKERS.some((marker) => text.includes(marker))
+}
+
+type Group = { order: number; word: 'needsYou' | 'finished' | 'working' | 'unknown' }
+const GROUPS: Record<string, Group> = {
+  blocked: { order: 0, word: 'needsYou' },
+  waiting: { order: 0, word: 'needsYou' },
+  done: { order: 1, word: 'finished' },
+  working: { order: 2, word: 'working' }
+}
+const UNKNOWN: Group = { order: 3, word: 'unknown' }
+
+/** 会話名がリンクや画像、装飾として働かないようにして短くする。 */
+export function plain(text: string): string {
+  const clean = text.replace(/[[\]<>`*|\\]/g, ' ').replace(/\s+/g, ' ').trim()
+  const letters = Array.from(clean)
+  return letters.length > 40 ? `${letters.slice(0, 39).join('')}…` : clean
+}
+
+function clock(at: number, now: number, words: Words): string {
+  // 経過時間は毎分書き換わり、付箋の枠が光り続けるので使わない
+  const time = new Date(at)
+  const text = `${time.getHours()}:${String(time.getMinutes()).padStart(2, '0')}`
+  const sameDay = time.toDateString() === new Date(now).toDateString()
+  return words.since(sameDay ? text : `${time.getMonth() + 1}/${time.getDate()} ${text}`)
+}
+
+export function page(summary: string, body: string, language: Language): string {
+  return `${summary}\n\n${body ? `${body}\n\n` : ''}${WORDS[language].marker}\n`
+}
+
+export function render(
+  agents: readonly AgentRow[],
+  now: number,
+  hideDoneAfterHours: number,
+  language: Language
+): { summary: string; text: string; needsYou: boolean } {
+  const words = WORDS[language]
+  const rows = agents
+    .filter((a) => a.state !== 'done' || now - a.since < hideDoneAfterHours * 3_600_000)
+    .map((a) => ({ ...a, group: GROUPS[a.state] ?? UNKNOWN }))
+    // 実行中の時刻は並びに使わない。更新のたびに行が入れ替わるのを避ける
+    .sort(
+      (a, b) =>
+        a.group.order - b.group.order ||
+        (a.group.order <= 1 ? a.since - b.since : 0) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    )
+  if (rows.length === 0) {
+    return { summary: words.none, text: page(words.none, '', language), needsYou: false }
+  }
+
+  const counts = new Map<string, number>()
+  for (const { group } of rows) {
+    counts.set(words[group.word], (counts.get(words[group.word]) ?? 0) + 1)
+  }
+  const bar = language === 'ja' ? '｜' : ' | '
+  const summary = [...counts].map(([label, count]) => words.count(label, count)).join(bar)
+  const lines = rows.map((row) => {
+    const name = row.agent ? row.agent.charAt(0).toUpperCase() + row.agent.slice(1) : 'AI'
+    const title = plain(row.title ?? '') || plain(row.workspace) || words.untitled
+    const since = row.group.order <= 1 ? `${bar}${clock(row.since, now, words)}` : ''
+    return `- **${words[row.group.word]}**${bar}${name}${bar}${title}${since}`
+  })
+  return {
+    summary,
+    text: page(summary, lines.join('\n'), language),
+    needsYou: rows[0]!.group.order === 0
+  }
+}

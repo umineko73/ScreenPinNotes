@@ -1,0 +1,72 @@
+{
+  "manifestVersion": 2,
+  "id": "status-note",
+  "name": "Status Note",
+  "version": "0.1.0",
+  "description": "Writes the status of every agent in Orca to one Markdown file you can pin as a note.",
+  "engines": {
+    "orca": ">=1.4.257"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "events": [
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.changed"
+      },
+      {
+        "on": "workspace.removed"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "summary",
+        "text": "AI status",
+        "icon": "bot",
+        "tooltip": "What Status Note writes to the note"
+      }
+    ],
+    "settings": [
+      {
+        "key": "path",
+        "title": "Output file (absolute .md path; empty = ai-status/orca.md in your home folder)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "hideDoneAfterHours",
+        "title": "Hide finished agents after this many hours",
+        "type": "integer",
+        "default": 12,
+        "minimum": 1,
+        "maximum": 8760
+      },
+      {
+        "key": "language",
+        "title": "Language of the note (auto = system language)",
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "en",
+          "ja"
+        ]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "settings:own"
+    }
+  ]
+}

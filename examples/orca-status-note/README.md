@@ -1,0 +1,47 @@
+# Status Note: AI agent status on a sticky note
+
+[日本語](README.ja.md)
+
+An example of what a ScreenPinNotes external-file note can do. This [Orca](https://github.com/stablyai/orca) plugin writes the status of every agent running in Orca to one Markdown file. Open that file as a note, fold it, and one line tells you whether an agent needs you:
+
+```text
+Needs you 1 | Working 2
+
+- **Needs you** | Claude | Update the user guide | since 14:32
+- **Working** | Codex | Fix the export test
+- **Working** | Claude | Review the settings screen
+```
+
+ScreenPinNotes needs no special support for this: it shows any `.md` file and follows its changes. A build script or a backup job that writes a `.md` file works the same way.
+
+## Set up
+
+You need Orca with plugins turned on (Settings → Plugins).
+
+1. In this folder, run `orca plugin dev load .`. Orca lists the access the plugin asks for and prints a command to approve it.
+2. In the ScreenPinNotes tray menu, open `ai-status\orca.md` in your home folder as an external file.
+3. Right-click the note, hide its title bar, and fold it.
+
+## What it does
+
+- Runs while Orca runs. It rewrites the file only when a status or a conversation name changes.
+- Shows the same first line in Orca's status bar.
+- Sends nothing to agents and makes no network requests.
+- Never overwrites a file it did not write.
+- `Finished` means the agent stopped talking. It may have completed the work or asked you a question in text.
+- Conversation names appear in the note. Mind this when sharing your screen or a screenshot.
+
+The output file, the language, and how long finished agents stay listed can be changed in Orca's settings for the plugin.
+
+## Access
+
+The plugin runs its own code with your user account's access, which it uses to write the file. It also reads your workspaces and agent status, and its own settings. Read `src/` before approving it: it is short.
+
+## Develop
+
+```sh
+orca plugin types .
+orca plugin validate .
+orca plugin test .
+npx -p typescript tsc -p . --noEmit
+```
