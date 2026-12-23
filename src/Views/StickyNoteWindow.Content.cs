@@ -1581,10 +1581,18 @@ public partial class StickyNoteWindow
         return link;
     }
 
-    private static void OpenTarget(string target)
+    private string? ConfirmFileTarget(string target) =>
+        FileLaunchPolicy.Approve(target, path => ConfirmationDialog.Confirm(this,
+            string.Format(LocalizationService.T("FileChipExecutableConfirm"), Path.GetFileName(path), path),
+            LocalizationService.T("ExecutableTitle"),
+            LocalizationService.T("ExecutableRun"),
+            DialogKind.Warning), Settings, external: ViewModel.Model.IsExternalContent);
+
+    private void OpenTarget(string requested)
     {
         try
         {
+            if (ConfirmFileTarget(requested) is not { } target) return;
             UserEnvironment.Refresh();
             if (LinkDetector.IsFolder(target))
                 Process.Start("explorer.exe", $"\"{target}\"");

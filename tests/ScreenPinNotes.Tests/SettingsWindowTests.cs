@@ -28,6 +28,29 @@ namespace ScreenPinNotes.Tests;
 public class SettingsWindowTests
 {
     [WpfFact]
+    public void RegisteredFiles_AreListedWithAnOptInSwitchAndRemoveButton()
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var settings = new AppSettings();
+        const string path = @"C:\Tools\Example.exe";
+        settings.RegisteredFileHashes[path] = "test";
+        var window = new SettingsWindow(settings, app);
+        try
+        {
+            window.Show();
+            foreach (var group in Descendants<Expander>(window).ToArray()) group.IsExpanded = true;
+            window.UpdateLayout();
+            var toggle = Descendants<CheckBox>(window).Single(c =>
+                c.Content is TextBlock label && label.Text == LocalizationService.T("SkipRegisteredFileWarnings"));
+            Assert.False(toggle.IsChecked);
+            Assert.Contains(Descendants<TextBlock>(window), t => t.Text == path);
+            foreach (var key in new[] { "RegisterLocalFile", "RemoveRegisteredFile" })
+                Assert.Contains(Descendants<Button>(window), b => Equals(b.Content, LocalizationService.T(key)));
+        }
+        finally { window.Close(); }
+    }
+
+    [WpfFact]
     public void CategoriesCanBeOpenedIndependently()
     {
         var app = (App)WpfApplicationFixture.Ensure();

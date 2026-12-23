@@ -360,8 +360,15 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="FileChipOpenTitle" xml:space="preserve">
     <value>Open file</value>
   </data>
+  <data name="SkipRegisteredFileWarnings" xml:space="preserve"><value>Skip prompts for registered files</value></data>
+  <data name="RegisteredFilesHint" xml:space="preserve"><value>Only for your own notes. Shared notes, external notes, shortcuts and files changed since registration still require confirmation.</value></data>
+  <data name="RegisterLocalFile" xml:space="preserve"><value>Register local file</value></data>
+  <data name="RemoveRegisteredFile" xml:space="preserve"><value>Remove</value></data>
+  <data name="CannotRegisterLocalFile" xml:space="preserve"><value>Choose a readable program or script on a local fixed drive. Shortcuts cannot be registered.</value></data>
+  <data name="ExecutableTitle" xml:space="preserve"><value>Run this program?</value></data>
+  <data name="ExecutableRun" xml:space="preserve"><value>Run</value></data>
   <data name="FileChipExecutableConfirm" xml:space="preserve">
-    <value>This file can run programs on your PC. Open it anyway?&#10;&#10;{0}</value>
+    <value>File name: {0}&#10;Full path: {1}&#10;&#10;Only run files you trust.</value>
   </data>
   <data name="ImageImportFailed" xml:space="preserve">
     <value>Could not add the image file</value>

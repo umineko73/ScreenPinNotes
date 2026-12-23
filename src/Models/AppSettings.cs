@@ -166,6 +166,9 @@ public sealed class AppSettings
     /// </summary>
     public string DrawioPath { get; set; } = "";
 
+    public bool SkipRegisteredFileWarnings { get; set; }
+    public Dictionary<string, string> RegisteredFileHashes { get; set; } = [];
+
     public List<string> IconPalette { get; set; } = DefaultIconPalette();
     public int IconPaletteVersion { get; set; }
 
@@ -243,6 +246,7 @@ public sealed class AppSettings
             : string.Equals(Theme, ThemeSystem, StringComparison.OrdinalIgnoreCase) ? ThemeSystem
             : ThemeLight;
         TrayClickAction = string.Equals(TrayClickAction, "NewNote", StringComparison.OrdinalIgnoreCase) ? "NewNote" : "ToggleAll";
+        RegisteredFileHashes ??= [];
         ColorDialogCustomColors ??= [];
         StorageRoot = StorageRoot?.Trim() ?? "";
         NotesRoot = NotesRoot?.Trim() ?? "";

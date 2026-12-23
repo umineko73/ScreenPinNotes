@@ -61,13 +61,6 @@ public partial class StickyNoteWindow
     /// <summary>札が指しているもの。札の <see cref="FrameworkElement.Tag"/> に付けておく。</summary>
     private sealed record FileChipTarget(string Path, bool IsFolder);
 
-    /// <summary>実行されると困る拡張子。開く前にひと声かける。</summary>
-    private static readonly HashSet<string> ExecutableExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".exe", ".com", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse",
-        ".wsf", ".wsh", ".msi", ".msp", ".scr", ".cpl", ".hta", ".reg", ".lnk", ".url", ".jar",
-    };
-
     private Inline CreateFileChip(MarkdownRenderer.MarkdownImage markdownImage, Inline fallback)
     {
         var resolved = ResolveImagePath(markdownImage.Target);
@@ -251,9 +244,9 @@ public partial class StickyNoteWindow
             // （.txt でも実際に失敗した）。引数は引用符で囲まない。
             // OpenAs_RunDLL はコマンドラインの残り全部をパスとして読むので、
             // 空白を含む場所もそのまま渡せる。
-            // 開くアプリは本人が選ぶので、実行できる種類でも確認は挟まない。
+            if (ConfirmFileTarget(path) is not { } approved) return;
             UserEnvironment.Refresh();
-            Process.Start(new ProcessStartInfo("rundll32.exe", $"shell32.dll,OpenAs_RunDLL {path}")
+            Process.Start(new ProcessStartInfo("rundll32.exe", $"shell32.dll,OpenAs_RunDLL {approved}")
             {
                 UseShellExecute = false,
             });
@@ -291,18 +284,6 @@ public partial class StickyNoteWindow
                 string.Format(LocalizationService.T("FileChipMissingMessage"), path),
                 LocalizationService.T("FileChipOpenTitle"),
                 DialogKind.Warning);
-            return;
-        }
-
-        // 付箋の中身は同期フォルダーや外部ファイルから来ることもある。
-        // 実行されうるものだけは、開く前に本人の意思を確かめる。
-        if (!isFolder && ExecutableExtensions.Contains(Path.GetExtension(path)) &&
-            !ConfirmationDialog.Confirm(this,
-                string.Format(LocalizationService.T("FileChipExecutableConfirm"), path),
-                LocalizationService.T("FileChipOpenTitle"),
-                LocalizationService.T("FileChipOpenButton"),
-                DialogKind.Warning))
-        {
             return;
         }
 

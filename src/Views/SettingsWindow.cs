@@ -718,6 +718,49 @@ public sealed class SettingsWindow : Window
 
     // ─── 動作 ────────────────────────────────────────────────────
 
+    private WpfBorder BuildFileWarningsCard()
+    {
+        var list = new StackPanel();
+        void RefreshList()
+        {
+            list.Children.Clear();
+            foreach (var path in _settings.RegisteredFileHashes.Keys.Order(StringComparer.OrdinalIgnoreCase))
+                list.Children.Add(SubRow(path, ActionButton("RemoveRegisteredFile", () =>
+                {
+                    _settings.RegisteredFileHashes.Remove(path);
+                    RefreshList();
+                    Save();
+                })));
+        }
+
+        var add = ActionButton("RegisterLocalFile", () =>
+        {
+            var picker = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = LocalizationService.T("RegisterLocalFile"),
+                DereferenceLinks = false,
+                CheckFileExists = true,
+            };
+            if (picker.ShowDialog(this) != true) return;
+            var path = System.IO.Path.GetFullPath(picker.FileName);
+            if (FileLaunchPolicy.LocalFingerprint(path) is not { } hash)
+            {
+                ConfirmationDialog.Inform(this, LocalizationService.T("CannotRegisterLocalFile"),
+                    LocalizationService.T("RegisterLocalFile"), DialogKind.Warning);
+                return;
+            }
+
+            _settings.RegisteredFileHashes[path] = hash;
+            RefreshList();
+            Save();
+        });
+        add.HorizontalAlignment = WpfHorizontalAlignment.Left;
+        RefreshList();
+        var toggle = Switch("SkipRegisteredFileWarnings", () => _settings.SkipRegisteredFileWarnings,
+            value => _settings.SkipRegisteredFileWarnings = value);
+        return Card("SkipRegisteredFileWarnings", "RegisteredFilesHint", toggle, SubRows(list, add));
+    }
+
     private StackPanel BuildBehaviorSection()
     {
         var panel = new StackPanel();
@@ -754,6 +797,7 @@ public sealed class SettingsWindow : Window
             SwitchRow("TrayDoubleClickToToggleView", () => _settings.DoubleClickToToggleView, v => _settings.DoubleClickToToggleView = v),
             SwitchRow("SettingsShowFoldedPositionGhost", () => _settings.ShowFoldedPositionGhost, v => _settings.ShowFoldedPositionGhost = v))));
 
+        panel.Children.Add(BuildFileWarningsCard());
         panel.Children.Add(Card("SettingsExternalFiles", null, null, SubRows(
             SubRow(LocalizationService.T("SettingsExternalFileMinRefreshInterval"), NumberBox(
                 () => _settings.ExternalFile.MinRefreshIntervalMs,

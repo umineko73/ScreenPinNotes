@@ -24,6 +24,89 @@ public class ConfirmationDialogTests
         return (Window)ctor.Invoke(["title", "message", kind, confirm, cancel]);
     }
 
+    [Theory]
+    [InlineData(@"C:\Apps\Sample.EXE", @"C:\Apps\Sample.EXE")]
+    [InlineData(@"\\server\share\go.cmd", @"\\server\share\go.cmd")]
+    [InlineData("file:///C:/My%20Apps/Tool%2Eexe", @"C:\My Apps\Tool.exe")]
+    [InlineData(@"C:\Apps\link.lnk", @"C:\Apps\link.lnk")]
+    [InlineData(@"C:\Apps\setup.ps1", @"C:\Apps\setup.ps1")]
+    [InlineData(@"C:\Apps\setup.bat. ", @"C:\Apps\setup.bat")]
+    [InlineData(@"C:\Apps\page.url", @"C:\Apps\page.url")]
+    public void Executable_RequiresFreshApprovalForTheDisplayedPath(string target, string expected)
+    {
+        var prompts = new List<string>();
+        Assert.Equal(expected, FileLaunchPolicy.Approve(target, path => { prompts.Add(path); return true; }));
+        Assert.Null(FileLaunchPolicy.Approve(target, path => { prompts.Add(path); return false; }));
+        Assert.Equal(new[] { expected, expected }, prompts);
+    }
+
+    [Theory]
+    [InlineData("https://example.org/download.exe")]
+    [InlineData(@"C:\Notes\report.pdf")]
+    [InlineData(@"C:\Notes\report.docx")]
+    [InlineData(@"C:\Notes\photo.png")]
+    [InlineData("file:///C:/Notes/readme.txt")]
+    public void OrdinaryLinks_DoNotPrompt(string target) =>
+        Assert.Equal(target, FileLaunchPolicy.Approve(target, _ => throw new InvalidOperationException()));
+
+    [WpfFact]
+    public void ExecutableWarning_DefaultsToCancel()
+    {
+        WpfApplicationFixture.Ensure();
+        var dialog = Create(DialogKind.Warning, LocalizationService.T("ExecutableRun", "ja"),
+            LocalizationService.T("Cancel", "ja"));
+        try
+        {
+            dialog.Show();
+            dialog.UpdateLayout();
+            var buttons = Descendants<Button>(dialog).ToArray();
+            Assert.Equal("実行する", buttons.Single(b => b.Name == "ConfirmButton").Content);
+            Assert.True(buttons.Single(b => b.IsDefault).IsCancel);
+        }
+        finally { dialog.Close(); }
+    }
+
+    [Fact]
+    public void OnlyUnchangedRegisteredLocalFilesInPersonalNotesCanSkipThePrompt()
+    {
+        var settings = new ScreenPinNotes.Models.AppSettings();
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.exe");
+        try
+        {
+            File.WriteAllText(path, "inert test data");
+            var hash = FileLaunchPolicy.LocalFingerprint(path);
+            Assert.NotNull(hash);
+            settings.RegisteredFileHashes[path] = hash;
+            string? Open(bool external = false) => FileLaunchPolicy.Approve(path, _ => false, settings, external);
+            Assert.Null(Open());
+            settings.SkipRegisteredFileWarnings = true;
+            settings = System.Text.Json.JsonSerializer.Deserialize<ScreenPinNotes.Models.AppSettings>(
+                System.Text.Json.JsonSerializer.Serialize(settings))!;
+            Assert.Equal(path, Open());
+            Assert.Null(Open(external: true));
+            settings.RegisteredFileHashes.Remove(path);
+            Assert.Null(Open());
+            settings.RegisteredFileHashes[path] = hash;
+            File.WriteAllText(path, "other test data");
+            Assert.Null(Open());
+            File.Delete(path);
+            Assert.Null(Open());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\tool.exe")]
+    [InlineData(@"C:\Apps\page.url")]
+    [InlineData(@"C:\Apps\link.lnk")]
+    public void ShortcutsAndNetworkPathsCannotBeRegistered(string path)
+    {
+        Assert.Null(FileLaunchPolicy.LocalFingerprint(path));
+        var settings = new ScreenPinNotes.Models.AppSettings { SkipRegisteredFileWarnings = true };
+        settings.RegisteredFileHashes[path] = "";
+        Assert.Null(FileLaunchPolicy.Approve(path, _ => false, settings, external: false));
+    }
+
     // 削除の確認は「削除」「キャンセル」。Enter で消えないよう、既定はキャンセル。
     [WpfFact]
     public void DangerDialog_NamesTheActionAndDefaultsToCancel()

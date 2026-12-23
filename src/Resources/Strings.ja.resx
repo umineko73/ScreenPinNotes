@@ -360,8 +360,15 @@
   <data name="FileChipOpenTitle" xml:space="preserve">
     <value>ファイルを開く</value>
   </data>
+  <data name="SkipRegisteredFileWarnings" xml:space="preserve"><value>登録したファイルの実行確認を省く</value></data>
+  <data name="RegisteredFilesHint" xml:space="preserve"><value>自分の付箋から開く場合だけ有効です。共有付箋、外部ファイル、ショートカット、登録後に内容が変わったファイルは毎回確認します。</value></data>
+  <data name="RegisterLocalFile" xml:space="preserve"><value>ローカルファイルを登録</value></data>
+  <data name="RemoveRegisteredFile" xml:space="preserve"><value>登録解除</value></data>
+  <data name="CannotRegisterLocalFile" xml:space="preserve"><value>このファイルは登録できません。PC内の固定ドライブにある実行ファイルやスクリプトを選んでください。ショートカットは登録できません。</value></data>
+  <data name="ExecutableTitle" xml:space="preserve"><value>プログラムを実行しますか？</value></data>
+  <data name="ExecutableRun" xml:space="preserve"><value>実行する</value></data>
   <data name="FileChipExecutableConfirm" xml:space="preserve">
-    <value>このファイルはパソコン上でプログラムを実行できます。開きますか?&#10;&#10;{0}</value>
+    <value>ファイル名：{0}&#10;フルパス：{1}&#10;&#10;信頼できるファイルの場合のみ実行してください。</value>
   </data>
   <data name="ImageImportFailed" xml:space="preserve">
     <value>画像ファイルを追加できませんでした</value>
