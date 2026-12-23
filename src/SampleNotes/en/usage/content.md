@@ -14,6 +14,8 @@ Use `Ctrl+Alt+N`, the tray, or `＋` on a note to create a note ready for typing
 - Drag the title bar: move the note
 - Click a link: open it
 - In edit mode, use `Ctrl + click` to open a link
+- Opening a program, script, or shortcut from a link or file asks first. Choose **Run** only if you trust the file
+- To skip the prompt for specific files, use **Settings > Behavior > Skip prompts for registered files** (off by default) and **Register local file**. This works only in your own notes; register a file again if it changes
 - Right-drag in a body pane with scrollbars: scroll the pane
 
 ## Toolbars

@@ -9,7 +9,7 @@ English | [日本語](README.ja.md)
 
 Keep schedules, checklists, and photos on your desktop. ScreenPinNotes is a Windows sticky notes app with Markdown and image support. Notes autosave as local files.
 
-[Download](https://github.com/umineko73/ScreenPinNotes/releases) · [User guide](docs/guide.md)
+[Download](https://github.com/umineko73/ScreenPinNotes/releases) · [User guide](docs/guide.md) · [Changelog](CHANGELOG.md)
 
 ## Notes that fit your desktop
 
@@ -36,6 +36,7 @@ A darker palette for your desktop, including notes that display only an image. N
 | Images | Paste images or drop image files to save them, resize them, fit a note to its images, and copy them out as a picture or as a file |
 | draw.io | Right-click a diagram PNG or a `.drawio` file to edit it in draw.io; saving redraws the picture in the note |
 | Files | Drop a file that is not an image to place it as a chip with Explorer's own icon; click to open it. Hold Shift to link to it where it is instead of copying |
+| Program launch prompt | Links and chips that point to programs, scripts, or shortcuts ask before opening, showing the file name and full path |
 | Excel tables | Paste tables from Excel and copy Markdown tables back to Excel |
 | Appearance | Choose colors, fonts, icons, opacity, corners, borders, and title bar visibility |
 | Favorite icons | The icon picker opens as a single row of favorites (10 by default). The chevron at the end expands the full list, with tabs to jump between categories; choose **Edit favorites** there and click icons to add or remove them |

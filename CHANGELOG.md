@@ -11,3 +11,7 @@
 ### Security
 
 - Updated YamlDotNet to 18.1.2 to address [CVE-2026-142212](https://github.com/advisories/GHSA-r5w3-c3gf-w53h), which could cause the app to close unexpectedly when reading a malformed YAML header.
+
+## Earlier versions
+
+For 0.2.18 and earlier, see [Releases](https://github.com/umineko73/ScreenPinNotes/releases).
