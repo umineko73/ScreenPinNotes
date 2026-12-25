@@ -1239,9 +1239,13 @@ public static class MarkdownRenderer
     {
         foreach (var segment in LinkDetector.Parse(text))
         {
-            yield return segment.IsLink
-                ? createHyperlink(segment.Text, segment.Text)
-                : new Run(segment.Text);
+            if (segment.IsLink)
+            {
+                yield return createHyperlink(segment.Text, segment.Text);
+                continue;
+            }
+            foreach (var run in EmojiText.Split(segment.Text))
+                yield return run;
         }
     }
 }

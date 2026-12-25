@@ -85,8 +85,22 @@ public partial class StickyNoteWindow
 
     // ─── FlowDocument ↔ プレーンテキスト / Markdown ──────────────
 
+    /// <summary>
+    /// 表示に使う本文。テキストファイルは最後の行も改行で終わるのが普通なので、外部ファイルでは
+    /// 末尾の改行1つを行の区切りとして数えない（数えると最後に空行が出る）。
+    /// </summary>
+    private static string GetDisplayContent(StickyNote note, string text)
+    {
+        if (!note.IsExternalContent)
+            return text;
+        if (text.EndsWith("\r\n", StringComparison.Ordinal))
+            return text[..^2];
+        return text.EndsWith('\n') || text.EndsWith('\r') ? text[..^1] : text;
+    }
+
     private void LoadContent(string text)
     {
+        text = GetDisplayContent(ViewModel.Model, text);
         InvalidateTaskbarPreview();
         _expandedContentValid = false;
         if (ViewModel.IsFolded)
@@ -297,7 +311,7 @@ public partial class StickyNoteWindow
         var spans = LogLevelHighlighter.FindHighlights(line);
         if (spans.Count == 0)
         {
-            paragraph.Inlines.Add(new Run(line));
+            paragraph.Inlines.AddRange(EmojiText.Split(line));
             return;
         }
 
@@ -305,7 +319,7 @@ public partial class StickyNoteWindow
         foreach (var span in spans)
         {
             if (span.Start > position)
-                paragraph.Inlines.Add(new Run(line[position..span.Start]));
+                paragraph.Inlines.AddRange(EmojiText.Split(line[position..span.Start]));
 
             paragraph.Inlines.Add(new Run(line.Substring(span.Start, span.Length))
             {
@@ -315,7 +329,7 @@ public partial class StickyNoteWindow
         }
 
         if (position < line.Length)
-            paragraph.Inlines.Add(new Run(line[position..]));
+            paragraph.Inlines.AddRange(EmojiText.Split(line[position..]));
     }
 
     // 付箋の地の明るさで読める側を選ぶ。付箋の色は自由に変えられるので、
@@ -413,7 +427,7 @@ public partial class StickyNoteWindow
                 referenceSource: text)
             .Select(block => new TextRange(block.ContentStart, block.ContentEnd).Text));
         _foldedPreviewSourceText = preview.TrimEnd('\r', '\n');
-        FoldedPreviewText.Text = _foldedPreviewSourceText;
+        EmojiText.SetText(FoldedPreviewText, _foldedPreviewSourceText);
         FitFoldedWidth();
         UpdateImagePathPreview();
     }
@@ -444,6 +458,7 @@ public partial class StickyNoteWindow
                     System.Globalization.CultureInfo.CurrentCulture, System.Windows.FlowDirection.LeftToRight,
                     new Typeface(new WpfFontFamily(ViewModel.FontFamily), paragraph.FontStyle, paragraph.FontWeight, paragraph.FontStretch),
                     ViewModel.ContentFontSize, ViewModel.TextForeground, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                EmojiText.ApplyFont(measured, text);
                 width = Math.Max(width, measured.WidthIncludingTrailingWhitespace + cell.Padding.Left + cell.Padding.Right + 4);
             }
             table.Columns[column].Width = new GridLength(Math.Max(12, width));
@@ -486,10 +501,10 @@ public partial class StickyNoteWindow
                 : Math.Max(0, Width - RootBorder.BorderThickness.Left - RootBorder.BorderThickness.Right);
             var width = contentWidth - FoldedPreviewHost.Padding.Left - FoldedPreviewHost.Padding.Right - iconWidth - 10;
             var display = PathDisplay.Fit(path, width, s => Measure(s, ViewModel.TitleFontSize));
-            FoldedPreviewText.Text = display;
+            EmojiText.SetText(FoldedPreviewText, display);
         }
         if (string.IsNullOrWhiteSpace(ViewModel.Title))
-            TitleText.SetCurrentValue(System.Windows.Controls.TextBlock.TextProperty,
+            TitleText.SetCurrentValue(EmojiText.SourceProperty,
                 ViewModel.IsFolded && !ViewModel.IsTitleBarHidden
                     ? PathDisplay.Fit(path, TitleText.ActualWidth, s => Measure(s, ViewModel.TitleFontSize))
                     : ViewModel.DisplayTitle);
@@ -1569,7 +1584,7 @@ public partial class StickyNoteWindow
 
     private Hyperlink CreateHyperlink(string text, string target)
     {
-        var link = new Hyperlink(new Run(text))
+        var link = new Hyperlink
         {
             Foreground      = ViewModel.UsesDarkNoteColors ? WpfBrushes.LightSkyBlue : WpfBrushes.RoyalBlue,
             Cursor          = WpfCursors.Hand,
@@ -1577,6 +1592,7 @@ public partial class StickyNoteWindow
             ToolTip         = target,
             TextDecorations = TextDecorations.Underline,
         };
+        link.Inlines.AddRange(EmojiText.Split(text));
         link.Click += (_, _) => OpenTarget(target);
         return link;
     }

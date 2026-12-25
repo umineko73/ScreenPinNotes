@@ -87,6 +87,15 @@ public partial class StickyNoteWindow
         }
     }
 
+    // 絵文字の背景に敷いた画像は XAML 形式では中身が落ち、貼り付けた側の WPF アプリで
+    // 読み込みに失敗する。RTF と文字だけを渡す。
+    private void OnCopyFormat(object sender, DataObjectSettingDataEventArgs e)
+    {
+        if ((e.Format == System.Windows.DataFormats.Xaml || e.Format == System.Windows.DataFormats.XamlPackage) &&
+            EmojiText.Find(ContentBox.Selection.Text).Count > 0)
+            e.CancelCommand();
+    }
+
     // ─── 貼り付け（リンク検出付き） ──────────────────────────────
 
     private void OnPaste(object sender, DataObjectPastingEventArgs e)

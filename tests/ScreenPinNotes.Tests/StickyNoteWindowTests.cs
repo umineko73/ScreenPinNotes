@@ -1706,6 +1706,49 @@ public class StickyNoteWindowTests
         }
     }
 
+    [WpfTheory]
+    [InlineData("a\nb", true, false, 2)]
+    [InlineData("a\nb\n", true, false, 2)]
+    [InlineData("a\r\nb\r\n", true, false, 2)]
+    [InlineData("a\nb\n\n", true, false, 3)] // 意図して空けた行は残す
+    [InlineData("a\nb\n", true, true, 2)]
+    [InlineData("a\nb\n", false, false, 3)] // ふつうの付箋は書いたとおりに出す
+    public void FinalLineBreak_OfAnExternalFile_IsNotShownAsAnEmptyLine(
+        string text, bool external, bool tail, int expectedLines)
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        Directory.CreateDirectory(temp.Path);
+        var path = Path.Combine(temp.Path, "external.md");
+        File.WriteAllText(path, text);
+        var vm = new StickyNoteViewModel(
+            new StickyNote
+            {
+                Content = text,
+                ExternalContentPath = external ? path : null,
+                ExternalTailMode = tail,
+                IsReadOnly = external,
+            },
+            new AppSettings());
+        var window = new StickyNoteWindow(vm, new StorageService(temp.Path));
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var document = ((RichTextBox)window.FindName("ContentBox")!).Document;
+            var lines = tail
+                ? ((Paragraph)document.Blocks.Single()).Inlines.OfType<LineBreak>().Count() + 1
+                : document.Blocks.Count;
+
+            Assert.Equal(expectedLines, lines);
+            Assert.Equal(text, vm.Content);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [WpfFact]
     public async Task ReloadExternalContent_NonTailMode_PreservesScrollAndCaretPosition()
     {

@@ -268,6 +268,7 @@ public partial class StickyNoteWindow : Window
         TitleText.ContextMenuOpening += TitleContextMenuOpening;
         TitleEditBox.ContextMenuOpening += TitleContextMenuOpening;
         System.Windows.DataObject.AddPastingHandler(ContentBox, OnPaste);
+        System.Windows.DataObject.AddSettingDataHandler(ContentBox, OnCopyFormat);
         System.Windows.DataObject.AddPastingHandler(BodyEditBox, OnPaste);
         // エクスプローラーからの画像ファイルは、本文コントロール自身のドロップ処理より先に
         // ウィンドウで受け取る（トンネルイベント）。AllowDrop は子要素に継承される。

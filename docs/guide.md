@@ -120,6 +120,7 @@ Use the mini toolbar for colors, fonts, and icons. Unavailable actions are disab
 | Links | `[label](URL)`, `[label][1]` with a separate `[1]: URL` line, or a plain URL |
 | Images | `![alt](assets/image.png)`; append `{width=240}` to set width |
 
+- Emoji in the body, the title, and the single-line view appear in color if they are among the icons you can pick for a note (🔴🟡🟢, ✅, 🔥 and so on). ☐ and 🎵, which are plain black drawings, other emoji, text being edited, and inline code stay monochrome.
 - Selecting text while editing shows a formatting toolbar above it (cut, copy, bold, italic, strikethrough, highlight, inline code, bulleted and numbered lists, checklist, link, and clear formatting, which also removes the line's heading/list/quote marker). Right-click **Markdown formatting** offers the same plus headings and quotes. **Edit link** changes a link's label and URL.
 - Pasted images are saved as PNGs in the note's `assets` folder. Local images render inline; web image URLs do not.
 - Dropping files onto a note, or pasting files copied in Explorer, copies them into the note's `assets` folder in their original format. The original files stay where they were.

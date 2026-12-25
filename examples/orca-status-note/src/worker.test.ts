@@ -54,8 +54,8 @@ test('並び、件数、古い応答終了、状態不明', () => {
     ],
     NOW, 12, 'ja'
   )
-  assert.equal(summary, '返事待ち2｜応答終了1｜実行中1｜状態不明1')
-  assert.ok(text.startsWith(`${summary}\n\n- **返事待ち**｜Claude｜a｜23:29から\n`))
+  assert.equal(summary, '🔴2｜🟡1｜🟢1｜⚪1')
+  assert.ok(text.startsWith(`${summary}\n\n- 🔴 **返事待ち**｜Claude｜a｜23:29から\n`))
   assert.ok(!text.includes('old'))
   assert.ok(text.endsWith(`${WORDS.ja.marker}\n`))
 })
@@ -70,8 +70,8 @@ test('前日の時刻には日付を付け、会話名は文字だけにする',
 
 test('英語の表示と、言語の選び方', async () => {
   const { summary, text, needsYou } = render([row('b', 'blocked'), row('w', 'working')], NOW, 12, 'en')
-  assert.equal(summary, 'Needs you 1 | Working 1')
-  assert.ok(text.includes('- **Needs you** | Claude | b | since 23:29\n- **Working** | Claude | w\n'))
+  assert.equal(summary, '🔴1 | 🟢1')
+  assert.ok(text.includes('- 🔴 **Needs you** | Claude | b | since 23:29\n- 🟢 **Working** | Claude | w\n'))
   assert.equal(needsYou, true)
   assert.equal(pickLanguage('auto', 'ja-JP'), 'ja')
   assert.equal(pickLanguage('auto', 'de-DE'), 'en')
@@ -94,16 +94,16 @@ test('英語の表示と、言語の選び方', async () => {
 test('起動で書き、変化で書き直し、同じなら書かず、止まるときに知らせる', async () => {
   const s = setup()
   const worker = await mountWorker(main, { host: s.host })
-  assert.ok(s.read().startsWith('返事待ち1｜実行中1\n'))
+  assert.ok(s.read().startsWith('🔴1｜🟢1\n'))
   assert.deepEqual(s.host.callsOf('statusBar.update'), [
-    { id: 'summary', text: '返事待ち1｜実行中1', tone: 'warning' }
+    { id: 'summary', text: '🔴1｜🟢1', tone: 'warning' }
   ])
 
   s.live.w1 = [agent('done', 'A')]
   s.live.w2 = []
   await worker.emit('agent.status.changed', changed)
   await wait(500)
-  assert.ok(s.read().startsWith('応答終了1\n'))
+  assert.ok(s.read().startsWith('🟡1\n'))
 
   const before = s.read()
   await worker.emit('agent.status.changed', changed)
@@ -124,14 +124,14 @@ test('一度の失敗では表示を残し、続けば知らせ、直れば戻�
   const poke = async () => { await worker.emit('agent.status.changed', changed); await wait(400) }
   s.breakHost(true)
   await poke()
-  assert.ok(s.read().startsWith('返事待ち1'))
+  assert.ok(s.read().startsWith('🔴1'))
   await poke()
   await poke()
   assert.ok(s.read().startsWith('Orcaの状態を読めません\n'))
   assert.equal(worker.logs.length, 1)
   s.breakHost(false)
   await poke()
-  assert.ok(s.read().startsWith('返事待ち1'))
+  assert.ok(s.read().startsWith('🔴1'))
   await worker.deactivate()
   rmSync(s.folder, { recursive: true })
 })
@@ -146,7 +146,7 @@ test('ほかの用途のファイルは上書きせず、自分のファイル�
 
   writeFileSync(s.path, `Orcaは停止中\n\n${WORDS.ja.marker}\n`, 'utf8')
   const taken = await mountWorker(main, { host: s.host })
-  assert.ok(s.read().startsWith('返事待ち1'))
+  assert.ok(s.read().startsWith('🔴1'))
   await taken.deactivate()
   assert.ok(existsSync(s.path))
   rmSync(s.folder, { recursive: true })

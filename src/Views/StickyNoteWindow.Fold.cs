@@ -40,10 +40,11 @@ public partial class StickyNoteWindow
             new System.Windows.Media.Typeface(font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
             ViewModel.TitleFontSize, ViewModel.TextForeground,
             System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        EmojiText.ApplyFont(measured, text);
         var icon = string.IsNullOrEmpty(ViewModel.Icon) ? 0 : ViewModel.TitleIconSize;
         var padding = ViewModel.NoteContentPadding;
         var chrome = hidden
-            ? padding.Left + padding.Right + 10 + (icon == 0 ? 24 : icon + 18)
+            ? RootBorder.BorderThickness.Left + RootBorder.BorderThickness.Right + padding.Left + padding.Right + 10 + (icon == 0 ? 24 : icon + 18)
             : 10 + (icon == 0 ? 0 : icon + 6) + 26 * (Settings.ShowFoldButton ? 3 : 2) + TitleBarEndGapWidth;
         if (!hidden)
             foreach (var child in TitleBar.Children.OfType<TextBlock>().Where(c => Grid.GetColumn(c) is >= 2 and <= 4))

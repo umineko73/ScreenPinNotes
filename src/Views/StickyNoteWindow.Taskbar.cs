@@ -146,10 +146,11 @@ public partial class StickyNoteWindow
         grid.RowDefinitions.Add(new RowDefinition());
         if (!note.IsTitleBarHidden)
         {
-            var title = new TextBlock { Text = vm.DisplayTitle, Foreground = vm.TitleBarForeground,
+            var title = new TextBlock { Foreground = vm.TitleBarForeground,
                 FontFamily = new System.Windows.Media.FontFamily(note.FontFamily), FontSize = note.TitleFontSize,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis };
+            EmojiText.SetSource(title, vm.DisplayTitle);
             var heading = new DockPanel();
             if (IconImage.Source != null)
                 heading.Children.Add(new System.Windows.Controls.Image { Source = IconImage.Source,
@@ -192,7 +193,7 @@ public partial class StickyNoteWindow
         var document = new FlowDocument { FontFamily = new System.Windows.Media.FontFamily(note.FontFamily),
             FontSize = note.FontSize, Foreground = vm.TextForeground,
             PagePadding = vm.UsesTightImageLayout ? default : new Thickness(DefaultDocumentPagePadding, 0, DefaultDocumentPagePadding, 0) };
-        foreach (var block in MarkdownRenderer.Render(note.Content, note.FontSize,
+        foreach (var block in MarkdownRenderer.Render(GetDisplayContent(note, note.Content), note.FontSize,
             (label, target) => new Hyperlink(new Run(label)) { Foreground = vm.UsesDarkNoteColors ? Brushes.LightSkyBlue : Brushes.RoyalBlue },
             ImageInline, (_, check) => new System.Windows.Controls.CheckBox { IsChecked = check }, vm.UsesDarkNoteColors,
             language: Settings.Language, propertiesCollapsed: note.ArePropertiesCollapsed,

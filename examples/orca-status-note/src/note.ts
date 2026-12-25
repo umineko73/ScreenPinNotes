@@ -22,7 +22,6 @@ type Words = {
   stopped: string
   unreadable: string
   cannotWrite: string
-  count: (label: string, count: number) => string
   since: (time: string) => string
 }
 
@@ -38,7 +37,6 @@ export const WORDS: Record<Language, Words> = {
     stopped: 'Orca is not running',
     unreadable: 'Cannot read the status from Orca',
     cannotWrite: 'Note not updated',
-    count: (label, count) => `${label} ${count}`,
     since: (time) => `since ${time}`
   },
   ja: {
@@ -52,7 +50,6 @@ export const WORDS: Record<Language, Words> = {
     stopped: 'Orcaは停止中',
     unreadable: 'Orcaの状態を読めません',
     cannotWrite: '付箋に書けません',
-    count: (label, count) => `${label}${count}`,
     since: (time) => `${time}から`
   }
 }
@@ -69,14 +66,15 @@ export function isOurs(text: string): boolean {
   return KNOWN_MARKERS.some((marker) => text.includes(marker))
 }
 
-type Group = { order: number; word: 'needsYou' | 'finished' | 'working' | 'unknown' }
+/** mark は信号の色。まとめの行は色と件数だけにし、一覧の行では文字も添える。 */
+type Group = { order: number; mark: string; word: 'needsYou' | 'finished' | 'working' | 'unknown' }
 const GROUPS: Record<string, Group> = {
-  blocked: { order: 0, word: 'needsYou' },
-  waiting: { order: 0, word: 'needsYou' },
-  done: { order: 1, word: 'finished' },
-  working: { order: 2, word: 'working' }
+  blocked: { order: 0, mark: '🔴', word: 'needsYou' },
+  waiting: { order: 0, mark: '🔴', word: 'needsYou' },
+  done: { order: 1, mark: '🟡', word: 'finished' },
+  working: { order: 2, mark: '🟢', word: 'working' }
 }
-const UNKNOWN: Group = { order: 3, word: 'unknown' }
+const UNKNOWN: Group = { order: 3, mark: '⚪', word: 'unknown' }
 
 /** 会話名がリンクや画像、装飾として働かないようにして短くする。 */
 export function plain(text: string): string {
@@ -120,15 +118,15 @@ export function render(
 
   const counts = new Map<string, number>()
   for (const { group } of rows) {
-    counts.set(words[group.word], (counts.get(words[group.word]) ?? 0) + 1)
+    counts.set(group.mark, (counts.get(group.mark) ?? 0) + 1)
   }
   const bar = language === 'ja' ? '｜' : ' | '
-  const summary = [...counts].map(([label, count]) => words.count(label, count)).join(bar)
+  const summary = [...counts].map(([mark, count]) => `${mark}${count}`).join(bar)
   const lines = rows.map((row) => {
     const name = row.agent ? row.agent.charAt(0).toUpperCase() + row.agent.slice(1) : 'AI'
     const title = plain(row.title ?? '') || plain(row.workspace) || words.untitled
     const since = row.group.order <= 1 ? `${bar}${clock(row.since, now, words)}` : ''
-    return `- **${words[row.group.word]}**${bar}${name}${bar}${title}${since}`
+    return `- ${row.group.mark} **${words[row.group.word]}**${bar}${name}${bar}${title}${since}`
   })
   return {
     summary,
