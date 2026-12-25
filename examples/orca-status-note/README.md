@@ -7,9 +7,9 @@ An example of what a ScreenPinNotes external-file note can do. This [Orca](https
 ```text
 🔴1 | 🟢2
 
-- 🔴 **Needs you** | Claude | Update the user guide | since 14:32
-- 🟢 **Working** | Codex | Fix the export test
-- 🟢 **Working** | Claude | Review the settings screen
+🔴 **Needs you** | Claude | Update the user guide | since 14:32
+🟢 **Working** | Codex | Fix the export test
+🟢 **Working** | Claude | Review the settings screen
 ```
 
 The dots mean: 🔴 needs you, 🟡 finished, 🟢 working, ⚪ unknown. They appear in color in ScreenPinNotes versions later than 0.2.19, which color emoji in the note body; earlier versions show them in black and white.

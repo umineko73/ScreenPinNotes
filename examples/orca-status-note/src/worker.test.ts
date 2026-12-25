@@ -55,7 +55,7 @@ test('並び、件数、古い応答終了、状態不明', () => {
     NOW, 12, 'ja'
   )
   assert.equal(summary, '🔴2｜🟡1｜🟢1｜⚪1')
-  assert.ok(text.startsWith(`${summary}\n\n- 🔴 **返事待ち**｜Claude｜a｜23:29から\n`))
+  assert.ok(text.startsWith(`${summary}\n\n🔴 **返事待ち**｜Claude｜a｜23:29から  \n`))
   assert.ok(!text.includes('old'))
   assert.ok(text.endsWith(`${WORDS.ja.marker}\n`))
 })
@@ -71,7 +71,7 @@ test('前日の時刻には日付を付け、会話名は文字だけにする',
 test('英語の表示と、言語の選び方', async () => {
   const { summary, text, needsYou } = render([row('b', 'blocked'), row('w', 'working')], NOW, 12, 'en')
   assert.equal(summary, '🔴1 | 🟢1')
-  assert.ok(text.includes('- 🔴 **Needs you** | Claude | b | since 23:29\n- 🟢 **Working** | Claude | w\n'))
+  assert.ok(text.includes('🔴 **Needs you** | Claude | b | since 23:29  \n🟢 **Working** | Claude | w\n'))
   assert.equal(needsYou, true)
   assert.equal(pickLanguage('auto', 'ja-JP'), 'ja')
   assert.equal(pickLanguage('auto', 'de-DE'), 'en')

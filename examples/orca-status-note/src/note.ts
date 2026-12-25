@@ -122,15 +122,16 @@ export function render(
   }
   const bar = language === 'ja' ? '｜' : ' | '
   const summary = [...counts].map(([mark, count]) => `${mark}${count}`).join(bar)
+  // 色の丸が行頭の印を兼ねるのでリストにしない。行末の空白2つは Markdown の改行の印
   const lines = rows.map((row) => {
     const name = row.agent ? row.agent.charAt(0).toUpperCase() + row.agent.slice(1) : 'AI'
     const title = plain(row.title ?? '') || plain(row.workspace) || words.untitled
     const since = row.group.order <= 1 ? `${bar}${clock(row.since, now, words)}` : ''
-    return `- ${row.group.mark} **${words[row.group.word]}**${bar}${name}${bar}${title}${since}`
+    return `${row.group.mark} **${words[row.group.word]}**${bar}${name}${bar}${title}${since}`
   })
   return {
     summary,
-    text: page(summary, lines.join('\n'), language),
+    text: page(summary, lines.join('  \n'), language),
     needsYou: rows[0]!.group.order === 0
   }
 }
