@@ -33,6 +33,20 @@ public class AppSettingsTests
         Assert.Equal(0, settings.Timings.SaveDebounceMs);
     }
 
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(1200, 1200)]
+    [InlineData(999_999, AppSettings.MaxHoverButtonDelayMs)]
+    public void HoverButtonDelay_DefaultsToHalfASecondAndIsClamped(int stored, int expected)
+    {
+        var settings = new AppSettings();
+        Assert.Equal(500, settings.Timings.HoverButtonDelayMs);
+        settings.Timings.HoverButtonDelayMs = stored;
+        settings.Normalize();
+        Assert.Equal(expected, settings.Timings.HoverButtonDelayMs);
+    }
+
     [Fact]
     public void Normalize_ExternalFileSettings_ClampToValidRange()
     {

@@ -797,6 +797,12 @@ public sealed class SettingsWindow : Window
             SwitchRow("TrayDoubleClickToToggleView", () => _settings.DoubleClickToToggleView, v => _settings.DoubleClickToToggleView = v),
             SwitchRow("SettingsShowFoldedPositionGhost", () => _settings.ShowFoldedPositionGhost, v => _settings.ShowFoldedPositionGhost = v))));
 
+        var hoverDelay = NumberBox(
+            () => _settings.Timings.HoverButtonDelayMs, v => _settings.Timings.HoverButtonDelayMs = v,
+            min: 0, max: AppSettings.MaxHoverButtonDelayMs);
+        hoverDelay.Name = "HoverButtonDelayBox";
+        panel.Children.Add(Card("SettingsHoverButtonDelay", "SettingsHoverButtonDelayHint", hoverDelay));
+
         panel.Children.Add(BuildFileWarningsCard());
         panel.Children.Add(Card("SettingsExternalFiles", null, null, SubRows(
             SubRow(LocalizationService.T("SettingsExternalFileMinRefreshInterval"), NumberBox(

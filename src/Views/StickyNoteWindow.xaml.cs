@@ -126,6 +126,10 @@ public partial class StickyNoteWindow : Window
         new();
     private readonly System.Windows.Threading.DispatcherTimer _toolbarHideTimer =
         new();
+    private readonly System.Windows.Threading.DispatcherTimer _hoverButtonTimer = new();
+    private readonly System.Windows.Threading.DispatcherTimer _titleBarButtonTimer = new();
+    private bool _titleBarButtonsReady; // 同じく、タイトルバーのボタンを出してよいか
+    private bool _hoverButtonsReady;   // 乗せてから待ち時間が過ぎ、ホバーボタンを出してよいか
     private readonly System.Windows.Threading.DispatcherTimer _titlePreviewTimer =
         new();
     private Popup?     _iconPopup;
@@ -292,6 +296,8 @@ public partial class StickyNoteWindow : Window
             if (!ShouldKeepEditToolbarOpen())
                 HideEditToolbar();
         };
+        _hoverButtonTimer.Tick += (_, _) => HoverButtonTimerElapsed();
+        _titleBarButtonTimer.Tick += (_, _) => TitleBarButtonTimerElapsed();
         _titlePreviewTimer.Tick += (_, _) =>
         {
             _titlePreviewTimer.Stop();

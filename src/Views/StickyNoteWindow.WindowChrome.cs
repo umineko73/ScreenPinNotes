@@ -186,12 +186,14 @@ public partial class StickyNoteWindow
 
     private void TitleBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        UpdateTitleBarButtonsVisibility();
+        ScheduleTitleBarButtons();
         ScheduleTitlePreview();
     }
 
     private void TitleBar_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        _titleBarButtonTimer.Stop();
+        _titleBarButtonsReady = false;
         UpdateTitleBarButtonsVisibility();
         _titlePreviewTimer.Stop();
         TitlePreviewPopup.IsOpen = false;
@@ -328,7 +330,7 @@ public partial class StickyNoteWindow
         ViewModel.SetHovered(true);
         WakeExternalContentMonitor();
         ShowEditToolbar();
-        UpdateTitleBarOverlayVisibility();
+        ScheduleHoverButtons();
         ScheduleTitlePreview();
     }
 
@@ -336,9 +338,63 @@ public partial class StickyNoteWindow
     {
         ViewModel.SetHovered(false);
         ScheduleHideEditToolbar();
+        _hoverButtonTimer.Stop();
+        // ドラッグ中に消すと、掴んでいる要素ごと消えてキャプチャが外れる。
+        if (!_isDragging) _hoverButtonsReady = false;
         UpdateTitleBarOverlayVisibility();
         _titlePreviewTimer.Stop();
         TitlePreviewPopup.IsOpen = false;
+    }
+
+    /// <summary>
+    /// ホバーボタンは少し待ってから出す。乗せた瞬間に出すと、付箋を掴もうとした
+    /// 場所に割り込み、移動のつもりのクリックでボタンを押してしまう。
+    /// </summary>
+    private void ScheduleHoverButtons()
+    {
+        _hoverButtonTimer.Stop();
+        var delay = Settings.Timings.HoverButtonDelayMs;
+        if (!_isDragging) _hoverButtonsReady = delay <= 0;
+        if (!_hoverButtonsReady)
+        {
+            _hoverButtonTimer.Interval = TimeSpan.FromMilliseconds(delay);
+            _hoverButtonTimer.Start();
+        }
+        UpdateTitleBarOverlayVisibility();
+    }
+
+    private void HoverButtonTimerElapsed()
+    {
+        // 掴んで動かしている最中は出さず、離してからもう一度待つ。
+        if (_isDragging || Mouse.LeftButton == MouseButtonState.Pressed) return;
+        _hoverButtonTimer.Stop();
+        _hoverButtonsReady = true;
+        UpdateTitleBarOverlayVisibility();
+    }
+
+    /// <summary>
+    /// タイトルバーのボタンも同じだけ待つ。付箋全体ではなくタイトルバーに乗せた
+    /// 時点から数え、本文に置いていたマウスで掴みに行ったときにも効くようにする。
+    /// </summary>
+    private void ScheduleTitleBarButtons()
+    {
+        _titleBarButtonTimer.Stop();
+        var delay = Settings.Timings.HoverButtonDelayMs;
+        _titleBarButtonsReady = delay <= 0;
+        if (!_titleBarButtonsReady)
+        {
+            _titleBarButtonTimer.Interval = TimeSpan.FromMilliseconds(delay);
+            _titleBarButtonTimer.Start();
+        }
+        UpdateTitleBarButtonsVisibility();
+    }
+
+    private void TitleBarButtonTimerElapsed()
+    {
+        if (_isDragging || Mouse.LeftButton == MouseButtonState.Pressed) return;
+        _titleBarButtonTimer.Stop();
+        _titleBarButtonsReady = true;
+        UpdateTitleBarButtonsVisibility();
     }
 
     private void EditToolbar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)

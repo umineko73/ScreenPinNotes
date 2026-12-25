@@ -147,6 +147,7 @@ public sealed class AppSettings
     public List<string> SearchHistory { get; set; } = new();
     public Dictionary<string, int> FontUsage { get; set; } = new();
     public TimingSettings Timings { get; set; } = new();
+    public const int MaxHoverButtonDelayMs = 5000;
     public InteractionSettings Interaction { get; set; } = new();
     public LayoutSettings Layout { get; set; } = new();
     public ExternalFileSettings ExternalFile { get; set; } = new();
@@ -282,6 +283,7 @@ public sealed class AppSettings
             .Distinct(StringComparer.Ordinal).ToList();
 
         Timings.TitlePreviewDelayMs = Math.Max(0, Timings.TitlePreviewDelayMs);
+        Timings.HoverButtonDelayMs = Math.Clamp(Timings.HoverButtonDelayMs, 0, MaxHoverButtonDelayMs);
         Timings.ToolbarHideDelayMs = Math.Max(0, Timings.ToolbarHideDelayMs);
         Timings.SizeOverlayDurationMs = Math.Max(0, Timings.SizeOverlayDurationMs);
         Timings.FoldAnimationMs = Math.Max(0, Timings.FoldAnimationMs);
@@ -377,6 +379,12 @@ public sealed class NoteDefaultSettings
 public sealed class TimingSettings
 {
     public int TitlePreviewDelayMs { get; set; } = 500;
+    /// <summary>
+    /// マウスを乗せてから、タイトルバーのボタンや、タイトルバーを隠した付箋の
+    /// ホバーボタンを出すまでの時間。
+    /// すぐ出すと、付箋を掴もうとした場所に割り込んで誤って押してしまう。0 ですぐ出す。
+    /// </summary>
+    public int HoverButtonDelayMs { get; set; } = 500;
     public int ToolbarHideDelayMs { get; set; } = 180;
     public int SizeOverlayDurationMs { get; set; } = 900;
     public int FoldAnimationMs { get; set; } = 150;

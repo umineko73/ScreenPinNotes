@@ -149,6 +149,11 @@ public class LocalizationServiceTests
     [InlineData("SettingsExternalFileTailLineCount", "Tail line count", "末尾表示行数")]
     [InlineData("SettingsExternalFileBackgroundCheckInterval",
         "Periodic check interval (ms, 0 = off)", "定期確認の間隔（ミリ秒、0で無効）")]
+    [InlineData("SettingsHoverButtonDelay",
+        "Delay before hover buttons appear (ms)", "ホバーボタンが出るまでの時間（ミリ秒）")]
+    [InlineData("SettingsHoverButtonDelayHint",
+        "How long to point at a title bar, or at a note with a hidden title bar, before the buttons appear at the top right. 0 shows them right away.",
+        "タイトルバーか、タイトルバーを隠した付箋にマウスを乗せてから、右上のボタンが出るまでの待ち時間です。0ですぐに出ます。")]
     public void ExternalFileWatchStringsAreInTheCatalog(string key, string english, string japanese)
     {
         Assert.Equal(english, LocalizationService.T(key, "en"));

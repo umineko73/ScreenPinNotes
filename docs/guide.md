@@ -11,9 +11,11 @@ Title bar visibility and collapse/expand are independent settings.
 | Title bar | Expanded | Collapsed |
 | --- | --- | --- |
 | Visible | Title and body | Title only |
-| Hidden | Body with controls at the top right | First body line without Markdown formatting |
+| Hidden | Body; hover buttons appear at the top right when you point at the note | First body line without Markdown formatting |
 
 - Toggle the title bar with **Hide title bar** in the context menu.
+- Pointing at a note with a hidden title bar shows the **hover buttons** at its top right: new note, pin, collapse/expand, and a handle for moving the note. On a note with an icon, the icon is the handle. They work on collapsed notes too.
+- The title bar buttons and the hover buttons appear after a short delay, so you do not press one by mistake when grabbing the note. Change it under **Settings → Behavior → Delay before hover buttons appear (ms)** (500 by default, 0-5000; 0 shows them right away).
 - A note holding nothing but an image drops its body padding so the picture reaches the note edges. **On an image-only note** in settings decides what happens to the spine there: *Beside the image* keeps a strip for it, *Over the image* draws it on top so the picture runs edge to edge, and *Hide the spine* leaves the note bare.
 - A note with a hidden title bar carries a spine down its left side. Collapsed, it looks like any note showing only its title bar, so the spine tells them apart. **Hidden title bar marker** in settings turns it off, changes its width (1-12px), and picks how it sits: *Off the edge* keeps an even line in the gap between the edge and the body, with the same gap above and below it and between it and the text (0-12px away, 8px by default), while *Against the edge* restores the older look that hugs the edge and tapers where the corners are rounded. The body text is indented to clear the spine, so the two never crowd each other. Either way the spine doubles as a grab handle: hovering it shows a dotted grip in its middle, and dragging moves the note the same as dragging a title bar.
 - Use `⮝` / `⮟` or double-click the title bar to collapse or expand.
@@ -29,7 +31,7 @@ Title bar visibility and collapse/expand are independent settings.
 | --- | --- |
 | Double-click the body | Start editing |
 | Drag the title bar | Move; snap to screen edges and other notes |
-| Drag the top-right control area with the title bar hidden | Move the note |
+| Drag the handle (or icon) in the hover buttons | Move the note |
 | Double-click the title bar | Collapse/expand; configurable as a single click |
 | Drag an edge | Resize; collapsed notes resize horizontally only |
 | Click a note | Bring it to the front, where it stays until you touch another note. The configured stacking order is left as it is |

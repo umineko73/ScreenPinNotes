@@ -453,7 +453,7 @@ public partial class StickyNoteWindow
 
     private void UpdateTitleBarButtonsVisibility()
     {
-        var visibility = TitleBar.IsMouseOver
+        var visibility = _titleBarButtonsReady && TitleBar.IsMouseOver
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -478,7 +478,7 @@ public partial class StickyNoteWindow
 
     private void UpdateTitleBarOverlayVisibility()
     {
-        var active = IsMouseOver || _isDragging;
+        var active = _hoverButtonsReady && (IsMouseOver || _isDragging);
         // タイトルバーが無いとアイコンが唯一の付箋の見分けになるので、
         // 畳んでいるかどうかにかかわらず出しておく。
         // アイコン未設定の付箋で空の帯だけが浮くのは避ける。

@@ -817,6 +817,8 @@
   <data name="SettingsReminderSound" xml:space="preserve"><value>リマインダーの音</value></data>
   <data name="SettingsReminderSoundPreview" xml:space="preserve"><value>試聴</value></data>
   <data name="SettingsReminderSoundHint" xml:space="preserve"><value>Windows のサウンドから選びます。鳴らすかどうかはリマインダーごとに設定します。</value></data>
+  <data name="SettingsHoverButtonDelay" xml:space="preserve"><value>ホバーボタンが出るまでの時間（ミリ秒）</value></data>
+  <data name="SettingsHoverButtonDelayHint" xml:space="preserve"><value>タイトルバーか、タイトルバーを隠した付箋にマウスを乗せてから、右上のボタンが出るまでの待ち時間です。0ですぐに出ます。</value></data>
   <data name="SettingsReminderAlertSeconds" xml:space="preserve"><value>点滅・サウンドの長さ（秒）</value></data>
   <data name="SettingsReminderAlertSecondsHint" xml:space="preserve"><value>付箋をクリックするかキーを押すと、点滅と音はすぐ止まります。</value></data>
   <data name="SettingsStartup" xml:space="preserve"><value>起動</value></data>

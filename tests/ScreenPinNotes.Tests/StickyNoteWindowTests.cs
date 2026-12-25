@@ -4912,6 +4912,116 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
+    // 乗せた瞬間に出すと、掴もうとした場所に割り込んで誤って押してしまう。
+    // テストでは本物のマウスを乗せられないので、出してよいかの判定を見る。
+    [WpfFact]
+    public void HoverButtons_WaitForTheDelayAndStartOverAfterLeaving()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var settings = new AppSettings();
+        settings.Timings.HoverButtonDelayMs = 300;
+        var window = new StickyNoteWindow(
+            new StickyNoteViewModel(new StickyNote { IsTitleBarHidden = true }, settings),
+            new StorageService(temp.Path));
+        try
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            InvokePrivate(window, "RootBorder_MouseEnter", window, null);
+            Assert.False(HoverReady(window));
+            ReminderSoundTests.PumpUntil(() => HoverReady(window), TimeSpan.FromSeconds(5));
+            Assert.True(HoverReady(window));
+            Assert.True(watch.ElapsedMilliseconds >= 250, $"{watch.ElapsedMilliseconds}ms");
+
+            InvokePrivate(window, "RootBorder_MouseLeave", window, null);
+            Assert.False(HoverReady(window));
+
+            // 待っている間に離れたら、あとから出てこない。
+            InvokePrivate(window, "RootBorder_MouseEnter", window, null);
+            InvokePrivate(window, "RootBorder_MouseLeave", window, null);
+            ReminderSoundTests.PumpUntil(() => HoverReady(window), TimeSpan.FromMilliseconds(600));
+            Assert.False(HoverReady(window));
+
+            settings.Timings.HoverButtonDelayMs = 0;
+            InvokePrivate(window, "RootBorder_MouseEnter", window, null);
+            Assert.True(HoverReady(window));
+        }
+        finally { window.Close(); }
+    }
+
+    // 待ち時間のうちに掴んで動かし始めたら、動かしている間は出さない。
+    [WpfFact]
+    public void HoverButtons_StayHiddenWhileTheNoteIsDragged()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var window = new StickyNoteWindow(
+            new StickyNoteViewModel(new StickyNote { IsTitleBarHidden = true }, new AppSettings()),
+            new StorageService(temp.Path));
+        try
+        {
+            var overlay = Assert.IsType<Grid>(window.FindName("TitleBarOverlay"));
+            InvokePrivate(window, "RootBorder_MouseEnter", window, null);
+            SetPrivateField(window, "_isDragging", true);
+            InvokePrivate(window, "HoverButtonTimerElapsed");
+            Assert.False(HoverReady(window));
+            InvokePrivate(window, "UpdateTitleBarOverlayVisibility");
+            Assert.Equal(Visibility.Collapsed, overlay.Visibility);
+
+            // 出たあとに掴んだときは、掴んでいる要素が消えないよう出したままにする。
+            SetPrivateField(window, "_hoverButtonsReady", true);
+            InvokePrivate(window, "RootBorder_MouseLeave", window, null);
+            Assert.Equal(Visibility.Visible, overlay.Visibility);
+        }
+        finally
+        {
+            SetPrivateField(window, "_isDragging", false);
+            window.Close();
+        }
+    }
+
+    // タイトルバーのボタンも待つ。本文に置いていた時間は数えない。
+    [WpfFact]
+    public void TitleBarButtons_WaitFromEnteringTheTitleBar()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var settings = new AppSettings();
+        settings.Timings.HoverButtonDelayMs = 300;
+        var window = new StickyNoteWindow(
+            new StickyNoteViewModel(new StickyNote(), settings), new StorageService(temp.Path));
+        try
+        {
+            bool Ready() => HoverReady(window, "_titleBarButtonsReady");
+            InvokePrivate(window, "RootBorder_MouseEnter", window, null);
+            ReminderSoundTests.PumpUntil(() => HoverReady(window), TimeSpan.FromSeconds(5));
+            Assert.True(HoverReady(window));
+            Assert.False(Ready());
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            InvokePrivate(window, "TitleBar_MouseEnter", window, null);
+            Assert.False(Ready());
+            SetPrivateField(window, "_isDragging", true);
+            InvokePrivate(window, "TitleBarButtonTimerElapsed");
+            Assert.False(Ready());
+            SetPrivateField(window, "_isDragging", false);
+            ReminderSoundTests.PumpUntil(Ready, TimeSpan.FromSeconds(5));
+            Assert.True(Ready());
+            Assert.True(watch.ElapsedMilliseconds >= 250, $"{watch.ElapsedMilliseconds}ms");
+
+            InvokePrivate(window, "TitleBar_MouseLeave", window, null);
+            Assert.False(Ready());
+            settings.Timings.HoverButtonDelayMs = 0;
+            InvokePrivate(window, "TitleBar_MouseEnter", window, null);
+            Assert.True(Ready());
+        }
+        finally { window.Close(); }
+    }
+
+    private static bool HoverReady(StickyNoteWindow window, string field = "_hoverButtonsReady")
+        => (bool)typeof(StickyNoteWindow).GetField(field,
+            BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+
     // タイトルバー側の折りたたみボタンを出さない設定でも、こちらは出す。
     // 従うと、畳む手段がダブルクリックだけになって見つけられない。
     [WpfFact]

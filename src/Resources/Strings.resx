@@ -817,6 +817,8 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="SettingsReminderSound" xml:space="preserve"><value>Reminder sound</value></data>
   <data name="SettingsReminderSoundPreview" xml:space="preserve"><value>Play</value></data>
   <data name="SettingsReminderSoundHint" xml:space="preserve"><value>Choose from the Windows sounds. Whether a sound plays is set per reminder.</value></data>
+  <data name="SettingsHoverButtonDelay" xml:space="preserve"><value>Delay before hover buttons appear (ms)</value></data>
+  <data name="SettingsHoverButtonDelayHint" xml:space="preserve"><value>How long to point at a title bar, or at a note with a hidden title bar, before the buttons appear at the top right. 0 shows them right away.</value></data>
   <data name="SettingsReminderAlertSeconds" xml:space="preserve"><value>Flash and sound length (seconds)</value></data>
   <data name="SettingsReminderAlertSecondsHint" xml:space="preserve"><value>Clicking the note or pressing a key stops the flashing and the sound right away.</value></data>
   <data name="SettingsStartup" xml:space="preserve"><value>Startup</value></data>

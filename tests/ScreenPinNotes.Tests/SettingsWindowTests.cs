@@ -28,6 +28,26 @@ namespace ScreenPinNotes.Tests;
 public class SettingsWindowTests
 {
     [WpfFact]
+    public void HoverButtonDelay_CanBeChangedFromTheSettingsWindow()
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var settings = new AppSettings();
+        var window = new SettingsWindow(settings, app);
+        try
+        {
+            window.Show();
+            foreach (var group in Descendants<Expander>(window).ToArray()) group.IsExpanded = true;
+            window.UpdateLayout();
+            var box = Descendants<TextBox>(window).Single(b => b.Name == "HoverButtonDelayBox");
+            Assert.Equal("500", box.Text);
+            box.Text = "800";
+            box.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
+            Assert.Equal(800, settings.Timings.HoverButtonDelayMs);
+        }
+        finally { window.Close(); }
+    }
+
+    [WpfFact]
     public void RegisteredFiles_AreListedWithAnOptInSwitchAndRemoveButton()
     {
         var app = (App)WpfApplicationFixture.Ensure();
