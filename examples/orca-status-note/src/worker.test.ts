@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, hostError, mockHost, mountWorker, test } from 'orca/testing'
-import { WORDS, pickLanguage, plain, render, type AgentRow } from './note'
+import { WORDS, page, pickLanguage, plain, render, type AgentRow } from './note'
 import * as main from './worker'
 
 const NOW = new Date(2026, 11, 22, 23, 30).getTime()
@@ -54,8 +54,8 @@ test('並び、件数、古い応答終了、状態不明', () => {
     ],
     NOW, 12, 'ja'
   )
-  assert.equal(summary, '🔴2｜🟡1｜🟢1｜⚪1')
-  assert.ok(text.startsWith(`${summary}\n\n🔴 **返事待ち**｜Claude｜a｜23:29から  \n`))
+  assert.equal(summary, '🔴🔴🟡🟢⚪')
+  assert.ok(text.startsWith(`${summary}\n\n---\n🔴 **返事待ち**｜Claude｜a｜23:29から  \n`))
   assert.ok(!text.includes('old'))
   assert.ok(text.endsWith(`${WORDS.ja.marker}\n`))
 })
@@ -68,9 +68,16 @@ test('前日の時刻には日付を付け、会話名は文字だけにする',
   assert.equal(render([], NOW, 12, 'ja').summary, 'AIの作業なし')
 })
 
+test('件数行と本文は水平線で区切り、水平線の下に余分な空行を入れない', () => {
+  assert.equal(
+    page('🔴🟢', 'A  \nB', 'en'),
+    `🔴🟢\n\n---\nA  \nB\n\n${WORDS.en.marker}\n`
+  )
+})
+
 test('英語の表示と、言語の選び方', async () => {
   const { summary, text, needsYou } = render([row('b', 'blocked'), row('w', 'working')], NOW, 12, 'en')
-  assert.equal(summary, '🔴1 | 🟢1')
+  assert.equal(summary, '🔴🟢')
   assert.ok(text.includes('🔴 **Needs you** | Claude | b | since 23:29  \n🟢 **Working** | Claude | w\n'))
   assert.equal(needsYou, true)
   assert.equal(pickLanguage('auto', 'ja-JP'), 'ja')
@@ -94,16 +101,16 @@ test('英語の表示と、言語の選び方', async () => {
 test('起動で書き、変化で書き直し、同じなら書かず、止まるときに知らせる', async () => {
   const s = setup()
   const worker = await mountWorker(main, { host: s.host })
-  assert.ok(s.read().startsWith('🔴1｜🟢1\n'))
+  assert.ok(s.read().startsWith('🔴🟢\n'))
   assert.deepEqual(s.host.callsOf('statusBar.update'), [
-    { id: 'summary', text: '🔴1｜🟢1', tone: 'warning' }
+    { id: 'summary', text: '🔴🟢', tone: 'warning' }
   ])
 
   s.live.w1 = [agent('done', 'A')]
   s.live.w2 = []
   await worker.emit('agent.status.changed', changed)
   await wait(500)
-  assert.ok(s.read().startsWith('🟡1\n'))
+  assert.ok(s.read().startsWith('🟡\n'))
 
   const before = s.read()
   await worker.emit('agent.status.changed', changed)
@@ -124,14 +131,14 @@ test('一度の失敗では表示を残し、続けば知らせ、直れば戻�
   const poke = async () => { await worker.emit('agent.status.changed', changed); await wait(400) }
   s.breakHost(true)
   await poke()
-  assert.ok(s.read().startsWith('🔴1'))
+  assert.ok(s.read().startsWith('🔴'))
   await poke()
   await poke()
   assert.ok(s.read().startsWith('Orcaの状態を読めません\n'))
   assert.equal(worker.logs.length, 1)
   s.breakHost(false)
   await poke()
-  assert.ok(s.read().startsWith('🔴1'))
+  assert.ok(s.read().startsWith('🔴'))
   await worker.deactivate()
   rmSync(s.folder, { recursive: true })
 })
@@ -146,7 +153,7 @@ test('ほかの用途のファイルは上書きせず、自分のファイル�
 
   writeFileSync(s.path, `Orcaは停止中\n\n${WORDS.ja.marker}\n`, 'utf8')
   const taken = await mountWorker(main, { host: s.host })
-  assert.ok(s.read().startsWith('🔴1'))
+  assert.ok(s.read().startsWith('🔴'))
   await taken.deactivate()
   assert.ok(existsSync(s.path))
   rmSync(s.folder, { recursive: true })

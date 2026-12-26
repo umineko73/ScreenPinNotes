@@ -5,8 +5,9 @@
 An example of what a ScreenPinNotes external-file note can do. This [Orca](https://github.com/stablyai/orca) plugin writes the status of every agent running in Orca to one Markdown file. Open that file as a note, fold it, and one line tells you whether an agent needs you:
 
 ```text
-🔴1 | 🟢2
+🔴🟢🟢
 
+---
 🔴 **Needs you** | Claude | Update the user guide | since 14:32
 🟢 **Working** | Codex | Fix the export test
 🟢 **Working** | Claude | Review the settings screen

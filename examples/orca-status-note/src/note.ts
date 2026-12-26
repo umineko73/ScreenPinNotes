@@ -92,7 +92,7 @@ function clock(at: number, now: number, words: Words): string {
 }
 
 export function page(summary: string, body: string, language: Language): string {
-  return `${summary}\n\n${body ? `${body}\n\n` : ''}${WORDS[language].marker}\n`
+  return `${summary}\n\n---\n${body ? `${body}\n\n` : ''}${WORDS[language].marker}\n`
 }
 
 export function render(
@@ -121,7 +121,7 @@ export function render(
     counts.set(group.mark, (counts.get(group.mark) ?? 0) + 1)
   }
   const bar = language === 'ja' ? '｜' : ' | '
-  const summary = [...counts].map(([mark, count]) => `${mark}${count}`).join(bar)
+  const summary = [...counts].map(([mark, count]) => mark.repeat(count)).join('')
   // 色の丸が行頭の印を兼ねるのでリストにしない。行末の空白2つは Markdown の改行の印
   const lines = rows.map((row) => {
     const name = row.agent ? row.agent.charAt(0).toUpperCase() + row.agent.slice(1) : 'AI'
