@@ -1,5 +1,5 @@
-// Claude Code・Codex・Copilot CLI のフックと、OpenCode のプラグイン（opencode.mjs）から呼ばれ、動いている会話の状態を Markdown 1枚にまとめる。
-// 何も出力せず、必ず 0 で終わる。会話にもトークンにも、許可の判断にも影響させないため
+// Called by the hooks of Claude Code, Codex and Copilot CLI, and by the OpenCode plugin (opencode.mjs), to sum up the running sessions in one Markdown file.
+// Prints nothing and always exits with 0, so it never affects the session, its tokens, or a permission decision.
 import {
   closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync,
   renameSync, rmSync, statSync, writeFileSync
@@ -14,7 +14,7 @@ const FORGET_AFTER_MS = 24 * 3_600_000
 
 export const WORDS = {
   en: {
-    // marker は自分が書いたファイルの目印。変えると、前の版のファイルを引き継げなくなる
+    // marker identifies files written by this script. Changing it means files from earlier versions are no longer recognized.
     marker: 'This file is rewritten automatically by AI Status Note.',
     needsYou: 'Needs you', stopped: 'Stopped', none: 'No agents', untitled: 'Untitled', bar: ' | '
   },
@@ -33,11 +33,11 @@ const GROUPS = {
   working: { order: 2, mark: '🟢' }
 }
 
-// ─── 状態 ─────────────────────────────────────────
+// ─── State ──────────────────────────────────────────
 
 /**
- * フックの通知1件で、会話の記録をどう変えるか。null は記録を消す、同じ物を返せば変化なし。
- * waitingFor は返事待ちにした相手。別の AI やツールの完了で、返事待ちを消さないために覚える。
+ * How one hook event changes the record of a session. null removes the record; returning the same object means no change.
+ * waitingFor is who asked for a reply. It is kept so that another agent or tool finishing does not clear the request.
  */
 export function next(record, input, now) {
   const event = input.hook_event_name
@@ -56,7 +56,7 @@ export function next(record, input, now) {
     case 'Elicitation':
       return to('needsYou', { who, tool: 'elicitation' })
     case 'Notification':
-      // ツールの許可では先に PermissionRequest が来ている。ここで拾うのは、それが来ない確認だけ
+      // Tool permissions have already sent PermissionRequest. This only catches the prompts that do not send one.
       return record?.state === 'needsYou' ? record : to('needsYou', { who })
     case 'ElicitationResult':
     case 'PostToolUse':
@@ -67,10 +67,10 @@ export function next(record, input, now) {
       return waiting.who === who && (!waiting.tool || waiting.tool === tool) ? to('working') : record
     }
     case 'PostToolBatch':
-      // 断られて実行されなかったツールは、まとめの終わりで分かる
+      // A tool that was denied never runs, so the end of the batch is what tells us.
       return record?.state === 'needsYou' && record.waitingFor?.who === who ? to('working') : record ?? to('working')
     case 'Stop':
-      // 裏で動いている作業が残っていれば、終われば自分で再開する
+      // If background work is still running, the session resumes by itself when that work ends.
       return to(input.background_tasks?.length ? 'working' : 'done')
     case 'ErrorOccurred':
       return input.recoverable === false ? to('stopped') : record
@@ -84,9 +84,9 @@ export function next(record, input, now) {
   }
 }
 
-// ─── 表示（書き方の約束に合わせる） ───────────────────
+// ─── Output (follows the shared status note format) ───
 
-/** 会話名がリンクや画像、装飾として働かないようにして短くする。 */
+/** Shortens a session name and keeps it from acting as a link, an image or formatting. */
 export function plain(text) {
   const clean = text.replace(/[[\]<>`*|\\]/g, ' ').replace(/={2,}/g, '=').replace(/\s+/g, ' ').trim()
   const letters = Array.from(clean)
@@ -121,11 +121,11 @@ export function render(records, now, language) {
   return `${rows.map((row) => row.group.mark).join('')}\n---\n${lines.join('  \n')}\n${end}`
 }
 
-// ─── 会話の名前 ─────────────────────────────────────
+// ─── Session names ──────────────────────────────────
 
-// どの AI も、名前の置き場所や形式は公開していない。読めなければ場所の名前にする
+// None of these tools document where names are stored or in what format. If a name cannot be read, the place is shown instead.
 
-/** ファイルの終わりから、条件に合う行を新しい順に返す。 */
+/** Returns the matching lines from the end of the file, newest first. */
 function lastEntries(path, needle) {
   try {
     const file = openSync(path, 'r')
@@ -137,7 +137,7 @@ function lastEntries(path, needle) {
         try {
           return [JSON.parse(line)]
         } catch {
-          return [] // 途中で切れた行
+          return [] // a line cut off partway
         }
       })
     } finally {
@@ -158,7 +158,7 @@ export const TITLES = {
     const home = process.env.CODEX_HOME || join(homedir(), '.codex')
     return lastEntries(join(home, 'session_index.jsonl'), session_id).find((e) => e.id === session_id)?.thread_name || ''
   },
-  // プラグインが session_title で渡す
+  // The plugin passes the name in session_title.
   opencode: () => '',
   copilot({ session_id }) {
     const home = process.env.COPILOT_HOME || join(homedir(), '.copilot')
@@ -174,7 +174,7 @@ export const TITLES = {
   }
 }
 
-/** 「プロジェクト名/ブランチ名」。Git でなければフォルダ名だけ。 */
+/** "project/branch", or just the folder name outside Git. */
 export function placeOf(folder) {
   const name = basename(folder)
   try {
@@ -187,11 +187,11 @@ export function placeOf(folder) {
   }
 }
 
-// ─── ファイル ───────────────────────────────────────
+// ─── Files ──────────────────────────────────────────
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
-/** 書きかけを見せないよう、別名で書いて置き換える。読まれている間は置き換えに失敗するので、少し待つ。 */
+/** Writes to a temporary name and then replaces the file, so a half-written file is never seen. Replacing fails while the file is being read, so wait a little and retry. */
 function replaceFile(path, text) {
   const temp = `${path}.${process.pid}.tmp`
   try {
@@ -209,7 +209,7 @@ function replaceFile(path, text) {
   }
 }
 
-/** 複数の会話のフックが同時に動いても、古いまとめで上書きしないよう1つずつにする。 */
+/** Runs one hook at a time, so that hooks of several sessions never overwrite the summary with an older one. */
 function locked(path, work) {
   for (let i = 0; i < 100; i++) {
     try {
@@ -218,9 +218,9 @@ function locked(path, work) {
     } catch (error) {
       if (error.code !== 'EEXIST' && error.code !== 'EPERM') throw error
       try {
-        // 途中で強制終了したフックの残り
+        // Left behind by a hook that was killed partway
         if (Date.now() - statSync(path).mtimeMs > 3000) rmSync(path, { recursive: true, force: true })
-      } catch { /* 相手が片付けた */ }
+      } catch { /* the other hook has removed it */ }
       if (i === 99) return
       pause(10)
     }
@@ -242,7 +242,7 @@ function alive(pid) {
 }
 
 export function handle(raw, { agent, path, language, pid, project, now = Date.now() }) {
-  // Copilot は、通知だけ sessionId の形で送ることがある
+  // Copilot may send sessionId instead, in notifications only.
   const input = { ...raw, session_id: String(raw.session_id ?? raw.sessionId ?? '') }
   if (!NAMES[agent] || !/^[\w-]+$/.test(input.session_id)) return
   const id = `${agent}-${input.session_id}`
@@ -256,11 +256,11 @@ export function handle(raw, { agent, path, language, pid, project, now = Date.no
     for (const file of readdirSync(store).filter((name) => name.endsWith('.json'))) {
       try {
         const record = JSON.parse(readFileSync(join(store, file), 'utf8'))
-        // 強制終了した会話は終わりの通知が来ないので、プロセスの有無で外す。分からないものは1日で外す
+        // A killed session sends no end event, so drop it once its process is gone. If the process is unknown, drop it after a day.
         const known = record.pid ? alive(record.pid) : now - statSync(join(store, file)).mtimeMs < FORGET_AFTER_MS
         if (file === `${id}.json` || known) records.set(record.id, record)
         else rmSync(join(store, file), { force: true })
-      } catch { /* 壊れた記録は無視する */ }
+      } catch { /* ignore a broken record */ }
     }
 
     const before = records.get(id)
@@ -283,12 +283,12 @@ export function handle(raw, { agent, path, language, pid, project, now = Date.no
   })
 }
 
-/** 書き出し先と言語。書かないときは null。 */
+/** The output file and language, or null when nothing should be written. */
 export function settings() {
-  // Orca の中では、Orca のプラグインが同じ会話を出している
+  // Inside Orca, the Orca plugin already shows the same sessions.
   if (process.env.ORCA_PANE_KEY) return null
   const chosen = process.env.AI_STATUS_NOTE_FILE
-  // agents.md や claude.md にしない。Windows では AI への指示ファイルと同じ名前になり、指示として読まれる
+  // Never use agents.md or claude.md. On Windows those are the same names as the instruction files for AI tools, and would be read as instructions.
   const path = chosen || join(homedir(), 'ai-status', 'ai-status.md')
   if (!isAbsolute(path) || !path.toLowerCase().endsWith('.md')) return null
   const setting = process.env.AI_STATUS_NOTE_LANGUAGE
@@ -303,7 +303,7 @@ function main() {
   handle(JSON.parse(readFileSync(0, 'utf8')), {
     ...chosen,
     agent,
-    // Codex はシェル越しに呼ぶので、親は Codex 自身ではなく、すぐ消える
+    // Codex runs hooks through a shell, so the parent is that short-lived shell, not Codex itself.
     pid: agent === 'codex' ? undefined : (agent === 'claude' && Number(process.env.CLAUDE_PID)) || process.ppid,
     project: agent === 'claude' ? process.env.CLAUDE_PROJECT_DIR : undefined
   })

@@ -1,15 +1,15 @@
-// OpenCode のプラグイン。会話の状態を status-note.mjs の記録に渡す。
-// OpenCode は公開した関数をすべてプラグインとして呼ぶので、ここから公開するのは1つだけにする
+// OpenCode plugin. Passes the state of each session to the records in status-note.mjs.
+// OpenCode calls every exported function as a plugin, so export only one from here.
 import { handle, settings } from './status-note.mjs'
 
 export const AiStatusNote = async ({ client, directory }) => {
   const chosen = settings()
   if (!chosen) return {}
 
-  const sessions = new Map() // 会話の id → { parent, title }
-  const waiting = new Map() // 元の会話の id → 答えを待っている確認の id
-  const failed = new Set() // 止まった会話。直後に来る idle で「終了」にしないため
-  const listed = new Set() // 付箋に出した会話
+  const sessions = new Map() // session id → { parent, title }
+  const waiting = new Map() // root session id → ids of the requests waiting for an answer
+  const failed = new Set() // stopped sessions, so that the idle event right after does not mark them as done
+  const listed = new Set() // sessions shown in the note
 
   const write = (id, hook_event_name) => {
     if (hook_event_name === 'SessionEnd' ? !listed.delete(id) : !listed.add(id)) return
@@ -24,11 +24,11 @@ export const AiStatusNote = async ({ client, directory }) => {
 
   const remember = (info) => sessions.set(info.id, {
     parent: info.parentID,
-    // 名前が付く前の仮の名前は使わない
+    // Skip the placeholder used before a session gets its name.
     title: /^(New|Child) session - \d{4}-/.test(info.title ?? '') ? '' : info.title
   })
 
-  /** 別の AI に任せた分は、任せた元の会話として扱う。 */
+  /** Work handed to another agent counts as part of the session that handed it over. */
   const rootOf = async (id) => {
     for (let depth = 0; depth < 10; depth++) {
       if (!sessions.has(id)) {
@@ -49,7 +49,7 @@ export const AiStatusNote = async ({ client, directory }) => {
     if (type === 'session.created' || type === 'session.updated') {
       const before = sessions.get(id)?.title
       remember({ ...properties.info, id })
-      // 状態は変えず、名前だけ書き直す
+      // Keep the state and rewrite only the name.
       if (listed.has(id) && sessions.get(id).title !== before) write(id, 'TitleChanged')
       return
     }
@@ -92,7 +92,7 @@ export const AiStatusNote = async ({ client, directory }) => {
   }
   process.once('exit', leave)
 
-  // 名前を調べている間に次の通知が来ても、順番を入れ替えない
+  // Keep events in order, even if the next one arrives while a name is being looked up.
   let queue = Promise.resolve()
   return {
     event: ({ event }) => (queue = queue.then(() => receive(event)).catch(() => {})),

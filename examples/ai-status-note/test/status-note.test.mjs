@@ -15,7 +15,7 @@ const temp = (t) => {
   t.after(() => rmSync(folder, { recursive: true, force: true }))
   return folder
 }
-/** 通知を順に当てて、最後の状態を返す。 */
+/** Applies events in order and returns the final state. */
 const run = (...events) =>
   events.reduce((record, [name, extra], i) => next(record, { hook_event_name: name, ...extra }, i + 1), undefined)
 
@@ -32,11 +32,11 @@ test('状態の移り変わり', () => {
   assert.equal(state(['StopFailure']), 'stopped')
   assert.equal(state(ask, ['Interrupt']), 'stopped')
   assert.equal(state(['SessionEnd']), undefined)
-  // 同時に動く別のツールやサブエージェントが終わっても、返事待ちは消えない
+  // Another tool or subagent finishing at the same time does not clear the request.
   assert.equal(state(ask, ['PostToolUse', { tool_name: 'Read' }]), 'needsYou')
   assert.equal(state(ask, ['PostToolUse', { tool_name: 'Bash', agent_id: 'sub' }]), 'needsYou')
   assert.equal(state(ask, ['PostToolBatch', { agent_id: 'sub' }]), 'needsYou')
-  // 同じ状態が続く間は、始まった時刻を変えない
+  // The start time stays the same while the state does.
   assert.equal(run(['UserPromptSubmit'], ask, ['Notification']).since, 2)
 })
 
@@ -141,7 +141,7 @@ test('3つの AI を1枚にまとめる', async (t) => {
   await send('codex', 'UserPromptSubmit')
   await send('codex', 'PermissionRequest', { tool_name: 'Bash' })
   await send('copilot', 'UserPromptSubmit')
-  // Copilot の通知は sessionId の形で届く
+  // Copilot notifications arrive with sessionId.
   await fire({ sessionId: 'same', hook_event_name: 'Notification', notification_type: 'permission_prompt' }, env, 'copilot')
   const text = readFileSync(path, 'utf8')
   assert.ok(text.startsWith('🔴🔴🟢\n---\n'), text)
