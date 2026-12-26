@@ -4,6 +4,10 @@
 
 A prototype of the [Orca version](../orca-status-note/README.md) that works without Orca. Hooks in Claude Code, Codex, and GitHub Copilot CLI and a plugin for OpenCode write the status of your running conversations to one Markdown file, which you pin with ScreenPinNotes.
 
+![The status note in ScreenPinNotes: folded to one line of colored dots, and open with one line per conversation](status-note-en.png)
+
+Folded at the top, open below. The file itself looks like this:
+
 ```text
 🔴🟡🟢
 ---
@@ -12,7 +16,7 @@ A prototype of the [Orca version](../orca-status-note/README.md) that works with
 🟢 **my-app/main** | Copilot
 ```
 
-The dots mean: 🔴 needs you or stopped, 🟡 finished, 🟢 working. "Stopped" means an error or an interrupt ended the turn.
+The dots mean: 🔴 needs you or stopped, 🟡 finished, 🟢 working. "Stopped" means an error or an interrupt ended the turn. The dots appear in color in ScreenPinNotes 0.2.20 and later; earlier versions show them in black and white.
 
 It uses no AI tokens. Hooks are ordinary programs that the AI tools run, and these add nothing to the conversation.
 

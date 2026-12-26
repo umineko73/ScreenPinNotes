@@ -4,6 +4,10 @@
 
 An example of what a ScreenPinNotes external-file note can do. This [Orca](https://github.com/stablyai/orca) plugin writes the status of every agent running in Orca to one Markdown file. Open that file as a note, fold it, and one line tells you whether an agent needs you:
 
+![The status note in ScreenPinNotes: folded to one line of colored dots, and open with one line per conversation](status-note-en.png)
+
+Folded at the top, open below. The file itself looks like this:
+
 ```text
 🔴🟢🟢
 ---
@@ -12,7 +16,7 @@ An example of what a ScreenPinNotes external-file note can do. This [Orca](https
 🟢 **Review the settings screen** | Claude
 ```
 
-The dots mean: 🔴 needs you, 🟡 finished, 🟢 working, ⚪ unknown. Only conversations that need you are highlighted. The time is when a conversation started needing you or finished. They appear in color in ScreenPinNotes versions later than 0.2.19, which color emoji in the note body; earlier versions show them in black and white.
+The dots mean: 🔴 needs you, 🟡 finished, 🟢 working, ⚪ unknown. Only conversations that need you are highlighted. The time is when a conversation started needing you or finished. They appear in color in ScreenPinNotes 0.2.20 and later, which color emoji in the note body; earlier versions show them in black and white.
 
 ScreenPinNotes needs no special support for this: it shows any `.md` file and follows its changes. A build script or a backup job that writes a `.md` file works the same way.
 
