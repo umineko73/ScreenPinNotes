@@ -103,7 +103,7 @@ test('人のファイルは上書きせず、終わった会話と消えたプ�
   send('a', 'SessionEnd', process.pid)
   assert.ok(readFileSync(path, 'utf8').startsWith('AIの作業なし\n'))
   send('../x', 'UserPromptSubmit', process.pid)
-  assert.deepEqual(readdirSync(join(folder, '.agents')), [])
+  assert.deepEqual(readdirSync(join(folder, '.sessions')), [])
 })
 
 function fire(input, env, agent = 'claude') {
@@ -133,7 +133,7 @@ test('同時に動いても取りこぼさず、何も出力しない', async (t
 })
 
 test('3つの AI を1枚にまとめる', async (t) => {
-  const path = join(temp(t), 'agents.md')
+  const path = join(temp(t), 'ai-status.md')
   const env = { AI_STATUS_NOTE_FILE: path }
   const send = (agent, name, extra) =>
     fire({ session_id: 'same', hook_event_name: name, cwd: 'C:/my-app', ...extra }, env, agent)

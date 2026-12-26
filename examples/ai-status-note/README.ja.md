@@ -44,7 +44,7 @@ codex plugin add status-note@screenpinnotes
 
 ### 付箋で開く
 
-AI に何か 1 つ頼むと、ホームフォルダーに `ai-status/agents.md` ができます。ScreenPinNotes のトレイの「外部ファイルを付箋として開く」で開きます。
+AI に何か 1 つ頼むと、ホームフォルダーに `ai-status/ai-status.md` ができます。ScreenPinNotes のトレイの「外部ファイルを付箋として開く」で開きます。
 
 ## やめ方
 
@@ -70,8 +70,8 @@ Copilot は、コピーした `status-note.json` を消します。
 - Orca の中では何もしません。Orca 版と二重に出さないためです。
 - 会話を終えると、その行は消えます。
 - 自分が書いたもの以外のファイルは上書きしません。
-- 会話の状態は `ai-status/.agents` に置きます。会話の本文は書きません。
-- Claude Code と Copilot は、このフォルダーを直接使います。移動や削除をすると動かなくなります。Codex は写しを使うので、更新したときは入れ直します。
+- 会話の状態は `ai-status/.sessions` に置きます。会話の本文は書きません。
+- Claude Code と Copilot は、このフォルダーを直接使います。移動や削除をすると動かなくなります。Codex は写しを使うので、更新したときは入れ直して、`/hooks` でもう一度信頼します。
 
 ## 限界
 

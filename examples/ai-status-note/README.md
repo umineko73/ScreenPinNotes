@@ -44,7 +44,7 @@ Copy [`hooks/copilot.example.json`](hooks/copilot.example.json) to `.copilot/hoo
 
 ### Pin the note
 
-Send a prompt to any of them. `ai-status/agents.md` appears in your home folder. Open it as an external file from the ScreenPinNotes tray menu.
+Send a prompt to any of them. `ai-status/ai-status.md` appears in your home folder. Open it as an external file from the ScreenPinNotes tray menu.
 
 ## Remove
 
@@ -70,8 +70,8 @@ For Copilot, delete the `status-note.json` you copied.
 - Does nothing inside Orca, so a conversation is not listed twice.
 - A conversation's line disappears when the conversation ends.
 - Never overwrites a file it did not write.
-- Keeps the state of each conversation in `ai-status/.agents`. It never writes what was said.
-- Claude Code and Copilot use this folder directly, so they stop working if you move or delete it. Codex uses a copy, so install it again after an update.
+- Keeps the state of each conversation in `ai-status/.sessions`. It never writes what was said.
+- Claude Code and Copilot use this folder directly, so they stop working if you move or delete it. Codex uses a copy, so after an update install it again and trust the hooks again in `/hooks`.
 
 ## Limits
 

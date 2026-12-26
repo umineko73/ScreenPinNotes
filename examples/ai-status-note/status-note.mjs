@@ -246,7 +246,7 @@ export function handle(raw, { agent, path, language, pid, project, now = Date.no
   const id = `${agent}-${input.session_id}`
   if (existsSync(path) && !Object.values(WORDS).some((w) => readFileSync(path, 'utf8').includes(w.marker))) return
 
-  const store = join(dirname(path), '.agents')
+  const store = join(dirname(path), '.sessions')
   const own = join(store, `${id}.json`)
   mkdirSync(store, { recursive: true })
   locked(join(store, '.lock'), () => {
@@ -286,7 +286,8 @@ function main() {
   // Orca の中では、Orca のプラグインが同じ会話を出している
   if (process.env.ORCA_PANE_KEY) return
   const chosen = process.env.AI_STATUS_NOTE_FILE
-  const path = chosen || join(homedir(), 'ai-status', 'agents.md')
+  // agents.md や claude.md にしない。Windows では AI への指示ファイルと同じ名前になり、指示として読まれる
+  const path = chosen || join(homedir(), 'ai-status', 'ai-status.md')
   if (!isAbsolute(path) || !path.toLowerCase().endsWith('.md')) return
   const setting = process.env.AI_STATUS_NOTE_LANGUAGE
   const locale = Intl.DateTimeFormat().resolvedOptions().locale
