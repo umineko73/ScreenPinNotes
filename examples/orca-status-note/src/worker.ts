@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
-import { WORDS, isOurs, page, pickLanguage, render, type AgentRow, type Language } from './note'
+import { WORDS, isOurs, page, pickLanguage, render, workspaceLabel, type AgentRow, type Language } from './note'
 
 const SETTLE_MS = 300
 // 通知の来ない変化（端末を閉じた、時間で隠す）と、取りこぼしのため
@@ -51,7 +51,7 @@ async function readAgents(orca: OrcaWorkerApi): Promise<AgentRow[]> {
         id,
         agent: agent.agent,
         title: agent.title,
-        workspace: workspace.name,
+        workspace: workspaceLabel(workspace.name, workspace.project),
         state: agent.state,
         since: agent.stateStartedAt
       })

@@ -31,7 +31,7 @@ You need Orca with plugins turned on (Settings → Plugins).
 - Sends nothing to agents and makes no network requests.
 - Never overwrites a file it did not write.
 - `Finished` means the agent stopped talking. It may have completed the work or asked you a question in text.
-- Conversation names appear in the note. Mind this when sharing your screen or a screenshot.
+- Conversation names appear in the note. A conversation with no name, or only a product name such as "Claude Code", shows its project and workspace instead (for example `my-app/main`). Mind this when sharing your screen or a screenshot.
 
 The output file, the language, and how long finished agents stay listed can be changed in Orca's settings for the plugin.
 

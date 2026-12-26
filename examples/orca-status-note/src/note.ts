@@ -83,6 +83,24 @@ export function plain(text: string): string {
   return letters.length > 40 ? `${letters.slice(0, 39).join('')}…` : clean
 }
 
+const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+/** 「Claude Code」のように、AIの製品名だけで、どの会話か分からない名前か。 */
+export function isDefaultTitle(title: string, agent: string | null): boolean {
+  const names = wordsOf(agent ?? '')
+  const words = wordsOf(title)
+  const common = ['code', 'cli', 'github', 'google', 'openai']
+  return (
+    words.some((word) => names.includes(word)) &&
+    words.every((word) => names.includes(word) || common.includes(word))
+  )
+}
+
+/** ワークスペース名は「main」のことが多く、それだけではどこか分からないので、プロジェクト名を付ける。 */
+export function workspaceLabel(name: string, project?: string | null): string {
+  return project && project !== name ? (name ? `${project}/${name}` : project) : name
+}
+
 function clock(at: number, now: number, words: Words): string {
   // 経過時間は毎分書き換わり、付箋の枠が光り続けるので使わない
   const time = new Date(at)
@@ -125,7 +143,9 @@ export function render(
   // 色の丸が行頭の印を兼ねるのでリストにしない。行末の空白2つは Markdown の改行の印
   const lines = rows.map((row) => {
     const name = row.agent ? row.agent.charAt(0).toUpperCase() + row.agent.slice(1) : 'AI'
-    const title = plain(row.title ?? '') || plain(row.workspace) || words.untitled
+    const own = plain(row.title ?? '')
+    const workspace = plain(row.workspace)
+    const title = (isDefaultTitle(own, row.agent) ? workspace || own : own || workspace) || words.untitled
     const since = row.group.order <= 1 ? `${bar}${clock(row.since, now, words)}` : ''
     return `${row.group.mark} **${words[row.group.word]}**${bar}${name}${bar}${title}${since}`
   })

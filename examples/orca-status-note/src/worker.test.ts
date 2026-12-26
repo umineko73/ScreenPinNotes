@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, hostError, mockHost, mountWorker, test } from 'orca/testing'
-import { WORDS, page, pickLanguage, plain, render, type AgentRow } from './note'
+import { WORDS, isDefaultTitle, page, pickLanguage, plain, render, workspaceLabel, type AgentRow } from './note'
 import * as main from './worker'
 
 const NOW = new Date(2026, 11, 22, 23, 30).getTime()
@@ -66,6 +66,32 @@ test('前日の時刻には日付を付け、会話名は文字だけにする',
   assert.equal(plain('![絵](http://e/x.png) `a`\n改行'), '! 絵 (http://e/x.png) a 改行')
   assert.equal(Array.from(plain('😀'.repeat(60))).length, 40)
   assert.equal(render([], NOW, 12, 'ja').summary, 'AIの作業なし')
+})
+
+test('会話名が製品名だけならワークスペース名を出す', () => {
+  for (const [title, agent] of [
+    ['Claude Code', 'claude'], ['✳ Claude Code', 'claude'], ['claude', 'claude'],
+    ['Codex CLI', 'codex'], ['GitHub Copilot', 'copilot']
+  ] as const) assert.ok(isDefaultTitle(title, agent), title)
+  for (const [title, agent] of [
+    ['Claude Code の設定', 'claude'], ['Evening Coding Session - GitHub Copilot', 'copilot'],
+    ['Code', 'claude'], ['', 'claude'], ['Claude Code', null]
+  ] as const) assert.ok(!isDefaultTitle(title, agent), title)
+
+  const show = (title: string | null, workspace: string) =>
+    render([row('x', 'working', { title, workspace })], NOW, 12, 'ja').text.split('\n')[2]
+  assert.equal(show('Claude Code', 'my-app'), '🟢 **実行中**｜Claude｜my-app')
+  assert.equal(show('Claude Code', ''), '🟢 **実行中**｜Claude｜Claude Code')
+  assert.equal(show(null, 'my-app'), '🟢 **実行中**｜Claude｜my-app')
+  assert.equal(show('修正', 'my-app'), '🟢 **実行中**｜Claude｜修正')
+})
+
+test('ワークスペース名にはプロジェクト名を付ける', () => {
+  assert.equal(workspaceLabel('main', 'my-app'), 'my-app/main')
+  assert.equal(workspaceLabel('docs', 'docs'), 'docs')
+  assert.equal(workspaceLabel('docs', null), 'docs')
+  assert.equal(workspaceLabel('docs'), 'docs')
+  assert.equal(workspaceLabel('', 'my-app'), 'my-app')
 })
 
 test('件数行と本文は水平線で区切り、水平線の下に余分な空行を入れない', () => {
