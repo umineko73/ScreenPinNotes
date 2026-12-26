@@ -1,0 +1,9 @@
+{
+  "name": "status-note",
+  "version": "0.1.0",
+  "description": "Writes the status of your Codex sessions to one Markdown file you can pin as a note. Prototype.",
+  "author": {
+    "name": "umineko73"
+  },
+  "hooks": "./hooks/codex.json"
+}

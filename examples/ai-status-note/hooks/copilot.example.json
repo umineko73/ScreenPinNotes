@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "exec": "node",
+        "args": [
+          "<FOLDER>/status-note.mjs",
+          "copilot"
+        ],
+        "timeoutSec": 5
+      }
+    ],
+    "Notification": [
+      {
+        "type": "command",
+        "matcher": "permission_prompt|elicitation_dialog",
+        "exec": "node",
+        "args": [
+          "<FOLDER>/status-note.mjs",
+          "copilot"
+        ],
+        "timeoutSec": 5
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "exec": "node",
+        "args": [
+          "<FOLDER>/status-note.mjs",
+          "copilot"
+        ],
+        "timeoutSec": 5
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "type": "command",
+        "exec": "node",
+        "args": [
+          "<FOLDER>/status-note.mjs",
+          "copilot"
+        ],
+        "timeoutSec": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "exec": "node",
+        "args": [
+          "<FOLDER>/status-note.mjs",
+          "copilot"
+        ],
+        "timeoutSec": 5
+      }
+    ],
+    "ErrorOccurred": [
+      {
+        "type": "command",
+        "exec": "node",
+        "args": [
+          "<FOLDER>/status-note.mjs",
+          "copilot"
+        ],
+        "timeoutSec": 5
+      }
+    ],
+    "SessionEnd": [
+      {
+        "type": "command",
+        "exec": "node",
+        "args": [
+          "<FOLDER>/status-note.mjs",
+          "copilot"
+        ],
+        "timeoutSec": 5
+      }
+    ]
+  }
+}

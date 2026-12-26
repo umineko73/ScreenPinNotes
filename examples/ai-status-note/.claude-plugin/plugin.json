@@ -1,5 +1,8 @@
 {
   "name": "status-note",
   "version": "0.1.0",
+  "author": {
+    "name": "umineko73"
+  },
   "description": "Writes the status of your Claude Code sessions to one Markdown file you can pin as a note. Prototype."
 }

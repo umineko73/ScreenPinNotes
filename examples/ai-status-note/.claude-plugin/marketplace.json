@@ -1,0 +1,14 @@
+{
+  "name": "screenpinnotes",
+  "description": "Plugins for viewing AI status in ScreenPinNotes.",
+  "owner": {
+    "name": "umineko73"
+  },
+  "plugins": [
+    {
+      "name": "status-note",
+      "source": "./",
+      "description": "Writes the status of your AI sessions to one Markdown file you can pin as a note."
+    }
+  ]
+}

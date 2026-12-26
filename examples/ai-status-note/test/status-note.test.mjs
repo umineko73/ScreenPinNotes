@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { handle, next, placeOf, render, titleFrom } from '../status-note.mjs'
+import { handle, next, placeOf, render, TITLES } from '../status-note.mjs'
 import { render as renderOrca } from '../../orca-status-note/src/note.ts'
 
 const NOW = new Date(2026, 11, 26, 14, 40).getTime()
@@ -43,7 +43,7 @@ test('状態の移り変わり', () => {
 test('Orca 版と同じ形で書く', () => {
   const rows = [
     ['a', 'done', '応答終了 [x](y)'], ['b', 'working', '作業 == 1'], ['c', 'needsYou', '長い名前'.repeat(20)], ['d', 'done', '']
-  ].map(([id, state, title], i) => ({ id, state, title, place: 'my-app/main', since: NOW - i * 60_000 }))
+  ].map(([id, state, title], i) => ({ id, state, title, agent: 'claude', place: 'my-app/main', since: NOW - i * 60_000 }))
   const orcaState = { done: 'done', working: 'working', needsYou: 'waiting' }
   for (const language of ['ja', 'en']) {
     const list = (text) => text.split('\n').slice(0, -2)
@@ -51,7 +51,7 @@ test('Orca 版と同じ形で書く', () => {
       rows.map((r) => ({ ...r, state: orcaState[r.state], agent: 'claude', workspace: r.place })), NOW, 12, language)
     assert.deepEqual(list(render(rows, NOW, language)), list(orca.text))
   }
-  assert.ok(render([{ id: 's', state: 'stopped', title: 'x', since: NOW }], NOW, 'ja').includes('🔴 ==**x**==｜停止｜Claude｜14:40\n'))
+  assert.ok(render([{ id: 's', agent: 'codex', state: 'stopped', title: 'x', since: NOW }], NOW, 'ja').includes('🔴 ==**x**==｜停止｜Codex｜14:40\n'))
   assert.ok(render([], NOW, 'ja').startsWith('AIの作業なし\n\n['))
 })
 
@@ -59,8 +59,27 @@ test('会話の名前と場所', (t) => {
   const folder = temp(t)
   const file = join(folder, 't.jsonl')
   writeFileSync(file, '{"type":"ai-title","aiTitle":"古い"}\n{"type":"ai-title","aiTitle":"新しい"}\n{"type":"user"}\n')
-  assert.equal(titleFrom(file), '新しい')
-  assert.equal(titleFrom(join(folder, 'none')), '')
+  assert.equal(TITLES.claude({ transcript_path: file }), '新しい')
+  assert.equal(TITLES.claude({ transcript_path: join(folder, 'none') }), '')
+
+  const { CODEX_HOME, COPILOT_HOME } = process.env
+  t.after(() => {
+    for (const [key, value] of Object.entries({ CODEX_HOME, COPILOT_HOME })) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+  process.env.CODEX_HOME = process.env.COPILOT_HOME = folder
+  writeFileSync(join(folder, 'session_index.jsonl'),
+    '{"id":"a","thread_name":"前"}\n{"id":"a","thread_name":"後"}\n{"id":"b","thread_name":"別"}\n')
+  assert.equal(TITLES.codex({ session_id: 'a' }), '後')
+  assert.equal(TITLES.codex({ session_id: 'c' }), '')
+  const state = join(folder, 'session-state', 'a')
+  mkdirSync(state, { recursive: true })
+  for (const [written, expected] of [['設定: 見直し', '設定: 見直し'], ["'it''s'", "it's"], ['"a\\"b"', 'a"b'], ['|-', '']]) {
+    writeFileSync(join(state, 'workspace.yaml'), `id: a\nname: ${written}\nuser_named: false\n`)
+    assert.equal(TITLES.copilot({ session_id: 'a' }), expected)
+  }
   const app = join(folder, 'my-app')
   mkdirSync(join(app, '.git'), { recursive: true })
   writeFileSync(join(app, '.git', 'HEAD'), 'ref: refs/heads/feature/x\n')
@@ -72,7 +91,7 @@ test('人のファイルは上書きせず、終わった会話と消えたプ�
   const folder = temp(t)
   const path = join(folder, 'claude.md')
   const send = (id, name, pid) =>
-    handle({ session_id: id, hook_event_name: name }, { path, language: 'ja', pid, project: 'C:/my-app', now: NOW })
+    handle({ session_id: id, hook_event_name: name }, { agent: 'claude', path, language: 'ja', pid, project: 'C:/my-app', now: NOW })
   writeFileSync(path, '人のメモ')
   send('a', 'UserPromptSubmit', process.pid)
   assert.equal(readFileSync(path, 'utf8'), '人のメモ')
@@ -84,14 +103,14 @@ test('人のファイルは上書きせず、終わった会話と消えたプ�
   send('a', 'SessionEnd', process.pid)
   assert.ok(readFileSync(path, 'utf8').startsWith('AIの作業なし\n'))
   send('../x', 'UserPromptSubmit', process.pid)
-  assert.deepEqual(readdirSync(join(folder, '.claude-sessions')), [])
+  assert.deepEqual(readdirSync(join(folder, '.agents')), [])
 })
 
-function fire(input, env) {
+function fire(input, env, agent = 'claude') {
   return new Promise((done) => {
     const { ORCA_PANE_KEY, CLAUDE_PID, CLAUDE_PROJECT_DIR, ...rest } = process.env
-    const child = spawn(process.execPath, [script], {
-      env: { ...rest, CLAUDE_PID: String(process.pid), CLAUDE_STATUS_NOTE_LANGUAGE: 'ja', ...env }
+    const child = spawn(process.execPath, [script, agent], {
+      env: { ...rest, CLAUDE_PID: String(process.pid), AI_STATUS_NOTE_LANGUAGE: 'ja', ...env }
     })
     let output = ''
     child.stdout.on('data', (d) => { output += d })
@@ -104,7 +123,7 @@ function fire(input, env) {
 test('同時に動いても取りこぼさず、何も出力しない', async (t) => {
   const folder = temp(t)
   const path = join(folder, 'claude.md')
-  const env = { CLAUDE_STATUS_NOTE_FILE: path }
+  const env = { AI_STATUS_NOTE_FILE: path }
   const results = await Promise.all(Array.from({ length: 12 }, (_, i) =>
     fire({ session_id: `s${i}`, hook_event_name: 'UserPromptSubmit', cwd: folder }, env)))
   assert.ok(results.every((r) => r.code === 0 && r.output === ''))
@@ -113,8 +132,30 @@ test('同時に動いても取りこぼさず、何も出力しない', async (t
   assert.ok(readdirSync(folder).every((name) => !name.endsWith('.tmp')))
 })
 
+test('3つの AI を1枚にまとめる', async (t) => {
+  const path = join(temp(t), 'agents.md')
+  const env = { AI_STATUS_NOTE_FILE: path }
+  const send = (agent, name, extra) =>
+    fire({ session_id: 'same', hook_event_name: name, cwd: 'C:/my-app', ...extra }, env, agent)
+  await send('claude', 'UserPromptSubmit')
+  await send('codex', 'UserPromptSubmit')
+  await send('codex', 'PermissionRequest', { tool_name: 'Bash' })
+  await send('copilot', 'UserPromptSubmit')
+  // Copilot の通知は sessionId の形で届く
+  await fire({ sessionId: 'same', hook_event_name: 'Notification', notification_type: 'permission_prompt' }, env, 'copilot')
+  const text = readFileSync(path, 'utf8')
+  assert.ok(text.startsWith('🔴🔴🟢\n---\n'), text)
+  assert.ok(text.includes('｜返事待ち｜Codex｜') && text.includes('｜返事待ち｜Copilot｜') && text.includes('**｜Claude\n'), text)
+
+  await send('copilot', 'PostToolUse', { tool_name: 'powershell' })
+  await send('copilot', 'ErrorOccurred', { recoverable: true })
+  assert.ok(readFileSync(path, 'utf8').startsWith('🔴🟢🟢\n'))
+  await send('copilot', 'ErrorOccurred', { recoverable: false })
+  assert.ok(readFileSync(path, 'utf8').includes('｜停止｜Copilot｜'))
+})
+
 test('Orca の中では何もしない', async (t) => {
   const path = join(temp(t), 'claude.md')
-  await fire({ session_id: 'a', hook_event_name: 'UserPromptSubmit' }, { CLAUDE_STATUS_NOTE_FILE: path, ORCA_PANE_KEY: 'x' })
+  await fire({ session_id: 'a', hook_event_name: 'UserPromptSubmit' }, { AI_STATUS_NOTE_FILE: path, ORCA_PANE_KEY: 'x' })
   assert.ok(!existsSync(path))
 })
