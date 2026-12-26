@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.20 (2026-12-27)
+
+### What's new
+
+- Emoji in the note body, title, and single-line view now appear in color if they are among the icons you can pick for a note, such as 🔴🟡🟢, ✅, and 🔥. Other emoji, and emoji in inline code or while editing, stay black and white.
+- Title bar buttons and hover buttons now appear after a short delay, so you are less likely to press one by mistake when grabbing a note. Change the delay under **Settings → Behavior → Delay before hover buttons appear (ms)**. The default is 500; set 0 to show them right away.
+
+### Fixes
+
+- Notes that show an external file no longer end with an extra blank line.
+- Removed the empty line below horizontal rules (`---`).
+
+### Examples
+
+- Added a prototype [AI Status Note](examples/ai-status-note/README.md), which shows the status of Claude Code, Codex, GitHub Copilot CLI, and OpenCode conversations on a note.
+- The [Orca status note](examples/orca-status-note/README.md) now leads with conversation names and shows statuses as colored dots.
+
 ## 0.2.19 (2026-12-23)
 
 ### What's new
