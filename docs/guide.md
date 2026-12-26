@@ -200,7 +200,7 @@ Settings save immediately, including shortcuts, which switch as soon as you pres
 
 External notes show `🔗`, and their title bar shows the time the content was last refreshed so you can tell at a glance whether it's current. Hovering the icon or title shows that changes appear automatically, the file path, and the last update time. Their menu can open the file or folder, toggle tail mode, or convert the content into an editable note. Deleting the note or changing image display sizes does not modify the original file.
 
-For ideas, see [Turn a note into a small status board](../README.md#turn-a-note-into-a-small-status-board): notes that show what a script writes to a `.md` file.
+For ideas, see [External file examples](../README.md#external-file-examples), such as turning a note into a small status board.
 
 Outside of tail mode, an auto-refresh keeps your scroll position and text cursor in place as much as possible instead of jumping back to the top.
 

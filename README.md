@@ -9,7 +9,7 @@ English | [日本語](README.ja.md)
 
 Keep schedules, checklists, and photos on your desktop. ScreenPinNotes is a Windows sticky notes app with Markdown and image support. Notes autosave as local files.
 
-[Download](https://github.com/umineko73/ScreenPinNotes/releases) · [User guide](docs/guide.md) · [Examples](#turn-a-note-into-a-small-status-board) · [Changelog](CHANGELOG.md)
+[Download](https://github.com/umineko73/ScreenPinNotes/releases) · [User guide](docs/guide.md) · [Examples](#external-file-examples) · [Changelog](CHANGELOG.md)
 
 ## Notes that fit your desktop
 
@@ -47,9 +47,13 @@ A darker palette for your desktop, including notes that display only an image. N
 | External files | Open `.md` / `.txt` / `.log` files as read-only notes that follow file changes (including logs a program keeps open while appending), with a configurable minimum refresh interval and a periodic check for shares that send no change notifications; `.log` files default to tail mode, showing only the last N lines as plain text and auto-scrolling to the newest line |
 | Local storage | Markdown bodies and JSON settings, with zip backup export and import |
 
-## Turn a note into a small status board
+## External file examples
 
-A note can show whatever a script writes to a `.md` file, and it updates when the file changes. For example, colored dots can tell you whether an AI tool is waiting for your reply.
+Open a `.md`, `.txt`, or `.log` file as a note, and the note updates whenever the file changes. Here is one way to use that.
+
+### Turn a note into a small status board
+
+Have a script write a `.md` file, and the note shows the latest status. For example, colored dots can tell you whether an AI tool is waiting for your reply.
 
 ![A note showing the status of AI tools: folded to one line of colored dots, and open with one line per conversation](examples/ai-status-note/status-note-en.png)
 
