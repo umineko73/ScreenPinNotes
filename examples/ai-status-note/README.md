@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-A prototype of the [Orca version](../orca-status-note/README.md) that works without Orca. Hooks in Claude Code, Codex, and GitHub Copilot CLI write the status of your running conversations to one Markdown file, which you pin with ScreenPinNotes.
+A prototype of the [Orca version](../orca-status-note/README.md) that works without Orca. Hooks in Claude Code, Codex, and GitHub Copilot CLI and a plugin for OpenCode write the status of your running conversations to one Markdown file, which you pin with ScreenPinNotes.
 
 ```text
 🔴🟡🟢
@@ -42,6 +42,16 @@ Then start Codex, open `/hooks`, and review and trust these hooks. They do not r
 
 Copy [`hooks/copilot.example.json`](hooks/copilot.example.json) to `.copilot/hooks/status-note.json` in your home folder. Replace every `<FOLDER>` in it with the absolute path of this folder, written with `/`.
 
+### OpenCode
+
+Create `status-note.js` in `.config/opencode/plugins` in your home folder with this one line. Write the path with `/`.
+
+```js
+export { AiStatusNote } from 'file:///<folder>/opencode.mjs'
+```
+
+Restart OpenCode if it is open.
+
 ### Pin the note
 
 Send a prompt to any of them. `ai-status/ai-status.md` appears in your home folder. Open it as an external file from the ScreenPinNotes tray menu.
@@ -55,7 +65,7 @@ codex plugin remove status-note@screenpinnotes
 codex plugin marketplace remove screenpinnotes
 ```
 
-For Copilot, delete the `status-note.json` you copied.
+For Copilot, delete the `status-note.json` you copied. For OpenCode, delete the `status-note.js` you created.
 
 ## Settings
 
@@ -71,14 +81,14 @@ For Copilot, delete the `status-note.json` you copied.
 - A conversation's line disappears when the conversation ends.
 - Never overwrites a file it did not write.
 - Keeps the state of each conversation in `ai-status/.sessions`. It never writes what was said.
-- Claude Code and Copilot use this folder directly, so they stop working if you move or delete it. Codex uses a copy, so after an update install it again and trust the hooks again in `/hooks`.
+- Claude Code, Copilot, and OpenCode use this folder directly, so they stop working if you move or delete it. Codex uses a copy, so after an update install it again and trust the hooks again in `/hooks`.
 
 ## Limits
 
-- After you approve a tool, the dot stays 🔴 until that tool finishes.
+- After you approve a tool, the dot stays 🔴 until that tool finishes. In OpenCode it turns 🟢 as soon as you answer.
 - Copilot has no hook for interrupts, so a conversation you stop can stay 🟢.
 - Nothing stays running, so the line of a killed conversation remains until another conversation does something. For Codex it can remain for up to a day.
-- Conversation names are read from undocumented formats. If that fails, the note shows `project/branch`.
+- Except in OpenCode, conversation names are read from undocumented formats. If that fails, the note shows `project/branch`.
 - "Finished" cannot tell completed work from a question asked in plain text.
 
 ## Development

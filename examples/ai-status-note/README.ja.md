@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[Orca 版](../orca-status-note/README.ja.md)と同じ見た目の状況一覧を、Orca なしで作る試作です。Claude Code、Codex、GitHub Copilot CLI のフックが、動いている会話の状態を Markdown 1 枚に書き出します。それを ScreenPinNotes で開きます。
+[Orca 版](../orca-status-note/README.ja.md)と同じ見た目の状況一覧を、Orca なしで作る試作です。Claude Code、Codex、GitHub Copilot CLI のフックと OpenCode のプラグインが、動いている会話の状態を Markdown 1 枚に書き出します。それを ScreenPinNotes で開きます。
 
 ```text
 🔴🟡🟢
@@ -42,6 +42,16 @@ codex plugin add status-note@screenpinnotes
 
 [`hooks/copilot.example.json`](hooks/copilot.example.json) を、ホームフォルダーの `.copilot/hooks/status-note.json` へコピーします。中の `<FOLDER>` を、すべてこのフォルダーの絶対パスに置き換えます。区切りは `/` で書きます。
 
+### OpenCode
+
+ホームフォルダーの `.config/opencode/plugins` に `status-note.js` を作り、次の 1 行を書きます。区切りは `/` で書きます。
+
+```js
+export { AiStatusNote } from 'file:///<フォルダー>/opencode.mjs'
+```
+
+開いている OpenCode は起動し直します。
+
 ### 付箋で開く
 
 AI に何か 1 つ頼むと、ホームフォルダーに `ai-status/ai-status.md` ができます。ScreenPinNotes のトレイの「外部ファイルを付箋として開く」で開きます。
@@ -55,7 +65,7 @@ codex plugin remove status-note@screenpinnotes
 codex plugin marketplace remove screenpinnotes
 ```
 
-Copilot は、コピーした `status-note.json` を消します。
+Copilot はコピーした `status-note.json` を、OpenCode は作った `status-note.js` を消します。
 
 ## 設定
 
@@ -71,14 +81,14 @@ Copilot は、コピーした `status-note.json` を消します。
 - 会話を終えると、その行は消えます。
 - 自分が書いたもの以外のファイルは上書きしません。
 - 会話の状態は `ai-status/.sessions` に置きます。会話の本文は書きません。
-- Claude Code と Copilot は、このフォルダーを直接使います。移動や削除をすると動かなくなります。Codex は写しを使うので、更新したときは入れ直して、`/hooks` でもう一度信頼します。
+- Claude Code、Copilot、OpenCode は、このフォルダーを直接使います。移動や削除をすると動かなくなります。Codex は写しを使うので、更新したときは入れ直して、`/hooks` でもう一度信頼します。
 
 ## 限界
 
-- 許可したあとも、そのツールが終わるまでは 🔴 のままです。
+- 許可したあとも、そのツールが終わるまでは 🔴 のままです。OpenCode では、答えるとすぐ 🟢 に戻ります。
 - Copilot は、中断を知らせるフックがないので、止めても 🟢 のまま残ることがあります。
 - 常駐しないので、強制終了した会話の行は、次にどれかの会話が動くまで残ります。Codex では最長で 1 日残ります。
-- 会話名は、公開されていない記録の形式から読みます。読めないときは「プロジェクト名/ブランチ名」を出します。
+- OpenCode 以外の会話名は、公開されていない記録の形式から読みます。読めないときは「プロジェクト名/ブランチ名」を出します。
 - 「応答終了」では、作業の完了か、文章での質問かは区別できません。
 
 ## 開発

@@ -1,4 +1,4 @@
-// Claude Code・Codex・Copilot CLI のフックから呼ばれ、動いている会話の状態を Markdown 1枚にまとめる。
+// Claude Code・Codex・Copilot CLI のフックと、OpenCode のプラグイン（opencode.mjs）から呼ばれ、動いている会話の状態を Markdown 1枚にまとめる。
 // 何も出力せず、必ず 0 で終わる。会話にもトークンにも、許可の判断にも影響させないため
 import {
   closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync,
@@ -24,7 +24,7 @@ export const WORDS = {
   }
 }
 
-const NAMES = { claude: 'Claude', codex: 'Codex', copilot: 'Copilot' }
+const NAMES = { claude: 'Claude', codex: 'Codex', copilot: 'Copilot', opencode: 'OpenCode' }
 
 const GROUPS = {
   needsYou: { order: 0, mark: '🔴' },
@@ -158,6 +158,8 @@ export const TITLES = {
     const home = process.env.CODEX_HOME || join(homedir(), '.codex')
     return lastEntries(join(home, 'session_index.jsonl'), session_id).find((e) => e.id === session_id)?.thread_name || ''
   },
+  // プラグインが session_title で渡す
+  opencode: () => '',
   copilot({ session_id }) {
     const home = process.env.COPILOT_HOME || join(homedir(), '.copilot')
     try {
@@ -281,20 +283,26 @@ export function handle(raw, { agent, path, language, pid, project, now = Date.no
   })
 }
 
-function main() {
-  const agent = process.argv[2]
+/** 書き出し先と言語。書かないときは null。 */
+export function settings() {
   // Orca の中では、Orca のプラグインが同じ会話を出している
-  if (process.env.ORCA_PANE_KEY) return
+  if (process.env.ORCA_PANE_KEY) return null
   const chosen = process.env.AI_STATUS_NOTE_FILE
   // agents.md や claude.md にしない。Windows では AI への指示ファイルと同じ名前になり、指示として読まれる
   const path = chosen || join(homedir(), 'ai-status', 'ai-status.md')
-  if (!isAbsolute(path) || !path.toLowerCase().endsWith('.md')) return
+  if (!isAbsolute(path) || !path.toLowerCase().endsWith('.md')) return null
   const setting = process.env.AI_STATUS_NOTE_LANGUAGE
   const locale = Intl.DateTimeFormat().resolvedOptions().locale
+  return { path, language: WORDS[setting] ? setting : locale.toLowerCase().startsWith('ja') ? 'ja' : 'en' }
+}
+
+function main() {
+  const agent = process.argv[2]
+  const chosen = settings()
+  if (!chosen) return
   handle(JSON.parse(readFileSync(0, 'utf8')), {
+    ...chosen,
     agent,
-    path,
-    language: WORDS[setting] ? setting : locale.toLowerCase().startsWith('ja') ? 'ja' : 'en',
     // Codex はシェル越しに呼ぶので、親は Codex 自身ではなく、すぐ消える
     pid: agent === 'codex' ? undefined : (agent === 'claude' && Number(process.env.CLAUDE_PID)) || process.ppid,
     project: agent === 'claude' ? process.env.CLAUDE_PROJECT_DIR : undefined
