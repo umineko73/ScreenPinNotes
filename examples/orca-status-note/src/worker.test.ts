@@ -55,15 +55,16 @@ test('並び、件数、古い応答終了、状態不明', () => {
     NOW, 12, 'ja'
   )
   assert.equal(summary, '🔴🔴🟡🟢⚪')
-  assert.ok(text.startsWith(`${summary}\n---\n🔴 **返事待ち**｜Claude｜a｜23:29から  \n`))
+  assert.ok(text.startsWith(`${summary}\n---\n🔴 ==**a**==｜返事待ち｜Claude｜23:29  \n`))
   assert.ok(!text.includes('old'))
-  assert.ok(text.endsWith(`${WORDS.ja.marker}\n`))
+  assert.match(text, /\n\n\[この内容は[^\]]*\]: https:\/\/\S+\n$/)
 })
 
 test('前日の時刻には日付を付け、会話名は文字だけにする', () => {
   const { text } = render([row('d', 'done', { since: NOW - 10 * 3_600_000 - 14 * 3_600_000 })], NOW, 48, 'ja')
-  assert.match(text, /12\/21 23:30から/)
+  assert.match(text, /12\/21 23:30/)
   assert.equal(plain('![絵](http://e/x.png) `a`\n改行'), '! 絵 (http://e/x.png) a 改行')
+  assert.equal(plain('a == b === c'), 'a = b = c')
   assert.equal(Array.from(plain('😀'.repeat(60))).length, 40)
   assert.equal(render([], NOW, 12, 'ja').summary, 'AIの作業なし')
 })
@@ -80,10 +81,10 @@ test('会話名が製品名だけならワークスペース名を出す', () =>
 
   const show = (title: string | null, workspace: string) =>
     render([row('x', 'working', { title, workspace })], NOW, 12, 'ja').text.split('\n')[2]
-  assert.equal(show('Claude Code', 'my-app'), '🟢 **実行中**｜Claude｜my-app')
-  assert.equal(show('Claude Code', ''), '🟢 **実行中**｜Claude｜Claude Code')
-  assert.equal(show(null, 'my-app'), '🟢 **実行中**｜Claude｜my-app')
-  assert.equal(show('修正', 'my-app'), '🟢 **実行中**｜Claude｜修正')
+  assert.equal(show('Claude Code', 'my-app'), '🟢 **my-app**｜Claude')
+  assert.equal(show('Claude Code', ''), '🟢 **Claude Code**｜Claude')
+  assert.equal(show(null, 'my-app'), '🟢 **my-app**｜Claude')
+  assert.equal(show('修正', 'my-app'), '🟢 **修正**｜Claude')
 })
 
 test('ワークスペース名にはプロジェクト名を付ける', () => {
@@ -95,16 +96,15 @@ test('ワークスペース名にはプロジェクト名を付ける', () => {
 })
 
 test('件数行と本文は水平線で区切り、水平線の下に余分な空行を入れない', () => {
-  assert.equal(
-    page('🔴🟢', 'A  \nB', 'en'),
-    `🔴🟢\n---\nA  \nB\n\n${WORDS.en.marker}\n`
-  )
+  assert.ok(page('🔴🟢', 'A  \nB', 'en').startsWith(`🔴🟢\n---\nA  \nB\n\n[${WORDS.en.marker}]: https://`))
+  // 一覧がないときは、線も引かない
+  assert.ok(page('x', '', 'en').startsWith(`x\n\n[${WORDS.en.marker}]: https://`))
 })
 
 test('英語の表示と、言語の選び方', async () => {
   const { summary, text, needsYou } = render([row('b', 'blocked'), row('w', 'working')], NOW, 12, 'en')
   assert.equal(summary, '🔴🟢')
-  assert.ok(text.includes('🔴 **Needs you** | Claude | b | since 23:29  \n🟢 **Working** | Claude | w\n'))
+  assert.ok(text.includes('🔴 ==**b**== | Needs you | Claude | 23:29  \n🟢 **w** | Claude\n'))
   assert.equal(needsYou, true)
   assert.equal(pickLanguage('auto', 'ja-JP'), 'ja')
   assert.equal(pickLanguage('auto', 'de-DE'), 'en')

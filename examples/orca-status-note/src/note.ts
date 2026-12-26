@@ -14,43 +14,31 @@ type Words = {
   /** 自分が書いたファイルの目印を兼ねる。変えると、前の版のファイルを引き継げなくなる。 */
   marker: string
   needsYou: string
-  finished: string
-  working: string
-  unknown: string
   none: string
   untitled: string
   stopped: string
   unreadable: string
   cannotWrite: string
-  since: (time: string) => string
 }
 
 export const WORDS: Record<Language, Words> = {
   en: {
     marker: 'This file is rewritten automatically by the Status Note plugin for Orca.',
     needsYou: 'Needs you',
-    finished: 'Finished',
-    working: 'Working',
-    unknown: 'Unknown',
     none: 'No agents',
     untitled: 'Untitled',
     stopped: 'Orca is not running',
     unreadable: 'Cannot read the status from Orca',
-    cannotWrite: 'Note not updated',
-    since: (time) => `since ${time}`
+    cannotWrite: 'Note not updated'
   },
   ja: {
     marker: 'この内容は Orca の Status Note が自動で書き換えます。',
     needsYou: '返事待ち',
-    finished: '応答終了',
-    working: '実行中',
-    unknown: '状態不明',
     none: 'AIの作業なし',
     untitled: '名前なし',
     stopped: 'Orcaは停止中',
     unreadable: 'Orcaの状態を読めません',
-    cannotWrite: '付箋に書けません',
-    since: (time) => `${time}から`
+    cannotWrite: '付箋に書けません'
   }
 }
 
@@ -66,19 +54,19 @@ export function isOurs(text: string): boolean {
   return KNOWN_MARKERS.some((marker) => text.includes(marker))
 }
 
-/** mark は信号の色。まとめの行は色と件数だけにし、一覧の行では文字も添える。 */
-type Group = { order: number; mark: string; word: 'needsYou' | 'finished' | 'working' | 'unknown' }
+/** mark は信号の色。状態は色で示し、返事待ちだけは一覧の行に文字も添える。 */
+type Group = { order: number; mark: string }
 const GROUPS: Record<string, Group> = {
-  blocked: { order: 0, mark: '🔴', word: 'needsYou' },
-  waiting: { order: 0, mark: '🔴', word: 'needsYou' },
-  done: { order: 1, mark: '🟡', word: 'finished' },
-  working: { order: 2, mark: '🟢', word: 'working' }
+  blocked: { order: 0, mark: '🔴' },
+  waiting: { order: 0, mark: '🔴' },
+  done: { order: 1, mark: '🟡' },
+  working: { order: 2, mark: '🟢' }
 }
-const UNKNOWN: Group = { order: 3, mark: '⚪', word: 'unknown' }
+const UNKNOWN: Group = { order: 3, mark: '⚪' }
 
 /** 会話名がリンクや画像、装飾として働かないようにして短くする。 */
 export function plain(text: string): string {
-  const clean = text.replace(/[[\]<>`*|\\]/g, ' ').replace(/\s+/g, ' ').trim()
+  const clean = text.replace(/[[\]<>`*|\\]/g, ' ').replace(/={2,}/g, '=').replace(/\s+/g, ' ').trim()
   const letters = Array.from(clean)
   return letters.length > 40 ? `${letters.slice(0, 39).join('')}…` : clean
 }
@@ -101,16 +89,19 @@ export function workspaceLabel(name: string, project?: string | null): string {
   return project && project !== name ? (name ? `${project}/${name}` : project) : name
 }
 
-function clock(at: number, now: number, words: Words): string {
+function clock(at: number, now: number): string {
   // 経過時間は毎分書き換わり、付箋の枠が光り続けるので使わない
   const time = new Date(at)
   const text = `${time.getHours()}:${String(time.getMinutes()).padStart(2, '0')}`
   const sameDay = time.toDateString() === new Date(now).toDateString()
-  return words.since(sameDay ? text : `${time.getMonth() + 1}/${time.getDate()} ${text}`)
+  return sameDay ? text : `${time.getMonth() + 1}/${time.getDate()} ${text}`
 }
 
+// 目印はリンク先の定義の形で書く。ファイルには残り、付箋などの Markdown の表示には出ない
+const ABOUT = 'https://github.com/umineko73/ScreenPinNotes/tree/main/examples/orca-status-note'
+
 export function page(summary: string, body: string, language: Language): string {
-  return `${summary}\n---\n${body ? `${body}\n\n` : ''}${WORDS[language].marker}\n`
+  return `${summary}\n${body ? `---\n${body}\n` : ''}\n[${WORDS[language].marker}]: ${ABOUT}\n`
 }
 
 export function render(
@@ -146,8 +137,10 @@ export function render(
     const own = plain(row.title ?? '')
     const workspace = plain(row.workspace)
     const title = (isDefaultTitle(own, row.agent) ? workspace || own : own || workspace) || words.untitled
-    const since = row.group.order <= 1 ? `${bar}${clock(row.since, now, words)}` : ''
-    return `${row.group.mark} **${words[row.group.word]}**${bar}${name}${bar}${title}${since}`
+    const since = row.group.order <= 1 ? `${bar}${clock(row.since, now)}` : ''
+    // 自分の番の行だけ、蛍光ペンと文字で目立たせる
+    const shown = row.group.order === 0 ? `==**${title}**==${bar}${words.needsYou}` : `**${title}**`
+    return `${row.group.mark} ${shown}${bar}${name}${since}`
   })
   return {
     summary,
