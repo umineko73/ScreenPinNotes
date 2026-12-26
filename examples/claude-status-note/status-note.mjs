@@ -1,0 +1,276 @@
+// Claude Code のフックから呼ばれ、動いている会話の状態を Markdown 1枚にまとめる。
+// 何も出力せず、必ず 0 で終わる。会話にもトークンにも、許可の判断にも影響させないため
+import {
+  closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync,
+  renameSync, rmSync, statSync, writeFileSync
+} from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const ABOUT = 'https://github.com/umineko73/ScreenPinNotes/tree/main/examples/claude-status-note'
+const HIDE_DONE_AFTER_MS = 12 * 3_600_000
+
+export const WORDS = {
+  en: {
+    // marker は自分が書いたファイルの目印。変えると、前の版のファイルを引き継げなくなる
+    marker: 'This file is rewritten automatically by Status Note for Claude Code.',
+    needsYou: 'Needs you', stopped: 'Stopped', none: 'No agents', untitled: 'Untitled', bar: ' | '
+  },
+  ja: {
+    marker: 'この内容は Claude Code の Status Note が自動で書き換えます。',
+    needsYou: '返事待ち', stopped: '停止', none: 'AIの作業なし', untitled: '名前なし', bar: '｜'
+  }
+}
+
+const GROUPS = {
+  needsYou: { order: 0, mark: '🔴' },
+  stopped: { order: 0, mark: '🔴' },
+  done: { order: 1, mark: '🟡' },
+  working: { order: 2, mark: '🟢' }
+}
+
+// ─── 状態 ─────────────────────────────────────────
+
+/**
+ * フックの通知1件で、会話の記録をどう変えるか。null は記録を消す、同じ物を返せば変化なし。
+ * waitingFor は返事待ちにした相手。別の AI やツールの完了で、返事待ちを消さないために覚える。
+ */
+export function next(record, input, now) {
+  const event = input.hook_event_name
+  const to = (state, waitingFor) =>
+    record?.state === state && JSON.stringify(record.waitingFor) === JSON.stringify(waitingFor)
+      ? record
+      : { ...record, state, waitingFor, since: record?.state === state ? record.since : now }
+  const who = input.agent_id ?? 'main'
+
+  switch (event) {
+    case 'UserPromptSubmit':
+      return to('working')
+    case 'PermissionRequest':
+    case 'PreToolUse':
+      return to('needsYou', { who, tool: input.tool_name })
+    case 'Elicitation':
+      return to('needsYou', { who, tool: 'elicitation' })
+    case 'Notification':
+      // ツールの許可では先に PermissionRequest が来ている。ここで拾うのは、それが来ない確認だけ
+      return record?.state === 'needsYou' ? record : to('needsYou', { who })
+    case 'ElicitationResult':
+    case 'PostToolUse':
+    case 'PostToolUseFailure': {
+      if (record?.state !== 'needsYou') return record ?? to('working')
+      const waiting = record.waitingFor ?? {}
+      const tool = event === 'ElicitationResult' ? 'elicitation' : input.tool_name
+      return waiting.who === who && (!waiting.tool || waiting.tool === tool) ? to('working') : record
+    }
+    case 'PostToolBatch':
+      // 断られて実行されなかったツールは、まとめの終わりで分かる
+      return record?.state === 'needsYou' && record.waitingFor?.who === who ? to('working') : record ?? to('working')
+    case 'Stop':
+      // 裏で動いている作業が残っていれば、終われば自分で再開する
+      return to(input.background_tasks?.length ? 'working' : 'done')
+    case 'StopFailure':
+    case 'Interrupt':
+      return to('stopped')
+    case 'SessionEnd':
+      return null
+    default:
+      return record
+  }
+}
+
+// ─── 表示（書き方の約束に合わせる） ───────────────────
+
+/** 会話名がリンクや画像、装飾として働かないようにして短くする。 */
+export function plain(text) {
+  const clean = text.replace(/[[\]<>`*|\\]/g, ' ').replace(/={2,}/g, '=').replace(/\s+/g, ' ').trim()
+  const letters = Array.from(clean)
+  return letters.length > 40 ? `${letters.slice(0, 39).join('')}…` : clean
+}
+
+function clock(at, now) {
+  const time = new Date(at)
+  const text = `${time.getHours()}:${String(time.getMinutes()).padStart(2, '0')}`
+  const sameDay = time.toDateString() === new Date(now).toDateString()
+  return sameDay ? text : `${time.getMonth() + 1}/${time.getDate()} ${text}`
+}
+
+export function render(records, now, language) {
+  const words = WORDS[language]
+  const rows = records
+    .filter((r) => GROUPS[r.state] && (r.state !== 'done' || now - r.since < HIDE_DONE_AFTER_MS))
+    .map((r) => ({ ...r, group: GROUPS[r.state] }))
+    .sort((a, b) =>
+      a.group.order - b.group.order ||
+      (a.group.order <= 1 ? a.since - b.since : 0) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const end = `\n[${words.marker}]: ${ABOUT}\n`
+  if (rows.length === 0) return `${words.none}\n${end}`
+
+  const lines = rows.map((row) => {
+    const title = plain(row.title ?? '') || plain(row.place ?? '') || words.untitled
+    const shown = row.group.order === 0 ? `==**${title}**==${words.bar}${words[row.state]}` : `**${title}**`
+    const time = row.group.order <= 1 ? `${words.bar}${clock(row.since, now)}` : ''
+    return `${row.group.mark} ${shown}${words.bar}Claude${time}`
+  })
+  return `${rows.map((row) => row.group.mark).join('')}\n---\n${lines.join('  \n')}\n${end}`
+}
+
+// ─── 会話の名前 ─────────────────────────────────────
+
+/** 会話の記録の終わりのほうから名前を拾う。形式は公開されていないので、読めなければ場所の名前にする。 */
+export function titleFrom(transcript) {
+  try {
+    const file = openSync(transcript, 'r')
+    try {
+      const size = fstatSync(file).size
+      const buffer = Buffer.alloc(Math.min(size, 512 * 1024))
+      readSync(file, buffer, 0, buffer.length, size - buffer.length)
+      let generated = ''
+      for (const line of buffer.toString('utf8').split('\n').reverse()) {
+        if (!line.includes('-title"')) continue
+        try {
+          const entry = JSON.parse(line)
+          if (entry.type === 'custom-title' && entry.customTitle) return entry.customTitle
+          if (entry.type === 'ai-title' && entry.aiTitle) generated ||= entry.aiTitle
+        } catch { /* 途中で切れた行 */ }
+      }
+      return generated
+    } finally {
+      closeSync(file)
+    }
+  } catch {
+    return ''
+  }
+}
+
+/** 「プロジェクト名/ブランチ名」。Git でなければフォルダ名だけ。 */
+export function placeOf(folder) {
+  const name = basename(folder)
+  try {
+    let git = join(folder, '.git')
+    if (statSync(git).isFile()) git = resolve(folder, readFileSync(git, 'utf8').replace(/^gitdir:\s*/, '').trim())
+    const branch = /^ref: refs\/heads\/(.+)$/m.exec(readFileSync(join(git, 'HEAD'), 'utf8'))?.[1]
+    return branch && branch !== name ? `${name}/${branch}` : name
+  } catch {
+    return name
+  }
+}
+
+// ─── ファイル ───────────────────────────────────────
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+/** 書きかけを見せないよう、別名で書いて置き換える。読まれている間は置き換えに失敗するので、少し待つ。 */
+function replaceFile(path, text) {
+  const temp = `${path}.${process.pid}.tmp`
+  try {
+    writeFileSync(temp, text, 'utf8')
+    for (let i = 0; ; i++) {
+      try {
+        return renameSync(temp, path)
+      } catch (error) {
+        if (i === 20) throw error
+        pause(20)
+      }
+    }
+  } finally {
+    rmSync(temp, { force: true })
+  }
+}
+
+/** 複数の会話のフックが同時に動いても、古いまとめで上書きしないよう1つずつにする。 */
+function locked(path, work) {
+  for (let i = 0; i < 100; i++) {
+    try {
+      mkdirSync(path)
+      break
+    } catch (error) {
+      if (error.code !== 'EEXIST' && error.code !== 'EPERM') throw error
+      try {
+        // 途中で強制終了したフックの残り
+        if (Date.now() - statSync(path).mtimeMs > 3000) rmSync(path, { recursive: true, force: true })
+      } catch { /* 相手が片付けた */ }
+      if (i === 99) return
+      pause(10)
+    }
+  }
+  try {
+    work()
+  } finally {
+    rmSync(path, { recursive: true, force: true })
+  }
+}
+
+function alive(pid) {
+  if (!pid) return true
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error.code === 'EPERM'
+  }
+}
+
+export function handle(input, { path, language, pid, project, now = Date.now() }) {
+  const id = String(input.session_id ?? '')
+  if (!/^[\w-]+$/.test(id)) return
+  if (existsSync(path) && !Object.values(WORDS).some((w) => readFileSync(path, 'utf8').includes(w.marker))) return
+
+  const store = join(dirname(path), '.claude-sessions')
+  const own = join(store, `${id}.json`)
+  mkdirSync(store, { recursive: true })
+  locked(join(store, '.lock'), () => {
+    const records = new Map()
+    for (const file of readdirSync(store).filter((name) => name.endsWith('.json'))) {
+      try {
+        const record = JSON.parse(readFileSync(join(store, file), 'utf8'))
+        // 強制終了した会話は SessionEnd が来ないので、プロセスの有無で外す
+        if (file === `${id}.json` || alive(record.pid)) records.set(record.id, record)
+        else rmSync(join(store, file), { force: true })
+      } catch { /* 壊れた記録は無視する */ }
+    }
+
+    const before = records.get(id)
+    const after = next(before, input, now)
+    if (after) {
+      const record = {
+        ...after, id, pid,
+        title: input.session_title || titleFrom(input.transcript_path) || after.title || '',
+        place: after.place ?? placeOf(project || input.cwd || '')
+      }
+      if (JSON.stringify(record) !== JSON.stringify(before)) replaceFile(own, JSON.stringify(record))
+      records.set(id, record)
+    } else {
+      rmSync(own, { force: true })
+      records.delete(id)
+    }
+
+    const text = render([...records.values()], now, language)
+    if (!existsSync(path) || readFileSync(path, 'utf8') !== text) replaceFile(path, text)
+  })
+}
+
+function main() {
+  // Orca の中では、Orca のプラグインが同じ会話を出している
+  if (process.env.ORCA_PANE_KEY) return
+  const chosen = process.env.CLAUDE_STATUS_NOTE_FILE
+  const path = chosen || join(homedir(), 'ai-status', 'claude.md')
+  if (!isAbsolute(path) || !path.toLowerCase().endsWith('.md')) return
+  const setting = process.env.CLAUDE_STATUS_NOTE_LANGUAGE
+  const locale = Intl.DateTimeFormat().resolvedOptions().locale
+  handle(JSON.parse(readFileSync(0, 'utf8')), {
+    path,
+    language: WORDS[setting] ? setting : locale.toLowerCase().startsWith('ja') ? 'ja' : 'en',
+    pid: Number(process.env.CLAUDE_PID) || process.ppid,
+    project: process.env.CLAUDE_PROJECT_DIR
+  })
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    main()
+  } catch (error) {
+    if (process.env.CLAUDE_STATUS_NOTE_DEBUG) console.error(error)
+  }
+}
