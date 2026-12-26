@@ -92,7 +92,7 @@ function clock(at: number, now: number, words: Words): string {
 }
 
 export function page(summary: string, body: string, language: Language): string {
-  return `${summary}\n\n---\n${body ? `${body}\n\n` : ''}${WORDS[language].marker}\n`
+  return `${summary}\n---\n${body ? `${body}\n\n` : ''}${WORDS[language].marker}\n`
 }
 
 export function render(

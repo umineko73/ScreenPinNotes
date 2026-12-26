@@ -489,6 +489,30 @@ public class MarkdownRendererTests
         Assert.True(rows[0].Cells[0].BorderThickness.Bottom > rows[1].Cells[0].BorderThickness.Bottom);
     }
 
+    // 水平線の段落が1行分の高さを取ると、線の下に空行があるように見える。
+    [WpfFact]
+    public void Render_HorizontalRule_LeavesNoEmptyLineBelowIt()
+    {
+        WpfApplicationFixture.Ensure();
+        var document = new FlowDocument();
+        document.Blocks.AddRange(MarkdownRenderer.Render("above\n---\nbelow", 15, CreateHyperlink));
+        var box = new RichTextBox(document) { FontSize = 15 };
+        var window = new Window { Content = box, Width = 300, Height = 200, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var above = document.Blocks.FirstBlock.ContentStart.GetCharacterRect(LogicalDirection.Forward);
+            var below = document.Blocks.LastBlock.ContentStart.GetCharacterRect(LogicalDirection.Forward);
+
+            Assert.InRange(below.Top - above.Bottom, 1, above.Height * 0.75);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     // チェックボックスは文書に入って初めてテンプレートが当たり幅が決まるので、
     // 実際にウィンドウへ配置してから文字位置を比べる。
     [WpfFact]

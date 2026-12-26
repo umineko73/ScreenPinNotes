@@ -55,7 +55,7 @@ test('並び、件数、古い応答終了、状態不明', () => {
     NOW, 12, 'ja'
   )
   assert.equal(summary, '🔴🔴🟡🟢⚪')
-  assert.ok(text.startsWith(`${summary}\n\n---\n🔴 **返事待ち**｜Claude｜a｜23:29から  \n`))
+  assert.ok(text.startsWith(`${summary}\n---\n🔴 **返事待ち**｜Claude｜a｜23:29から  \n`))
   assert.ok(!text.includes('old'))
   assert.ok(text.endsWith(`${WORDS.ja.marker}\n`))
 })
@@ -71,7 +71,7 @@ test('前日の時刻には日付を付け、会話名は文字だけにする',
 test('件数行と本文は水平線で区切り、水平線の下に余分な空行を入れない', () => {
   assert.equal(
     page('🔴🟢', 'A  \nB', 'en'),
-    `🔴🟢\n\n---\nA  \nB\n\n${WORDS.en.marker}\n`
+    `🔴🟢\n---\nA  \nB\n\n${WORDS.en.marker}\n`
   )
 })
 

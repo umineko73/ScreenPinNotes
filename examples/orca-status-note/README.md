@@ -6,7 +6,6 @@ An example of what a ScreenPinNotes external-file note can do. This [Orca](https
 
 ```text
 🔴🟢🟢
-
 ---
 🔴 **Needs you** | Claude | Update the user guide | since 14:32
 🟢 **Working** | Codex | Fix the export test

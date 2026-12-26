@@ -473,6 +473,10 @@ public static class MarkdownRenderer
         para.Margin = new Thickness(0, 4, 0, 4);
         para.BorderBrush = GetBorderBrush(darkMode);
         para.BorderThickness = new Thickness(0, 1, 0, 0);
+        // 線は段落の上の枠で描く。段落の中身が1行分の高さを取ると、線の下に空行があるように見える。
+        para.FontSize = 1;
+        para.LineHeight = 1;
+        para.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
         para.Inlines.Add(new Run(" "));
         return para;
     }
