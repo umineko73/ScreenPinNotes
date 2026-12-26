@@ -9,7 +9,7 @@ English | [日本語](README.ja.md)
 
 Keep schedules, checklists, and photos on your desktop. ScreenPinNotes is a Windows sticky notes app with Markdown and image support. Notes autosave as local files.
 
-[Download](https://github.com/umineko73/ScreenPinNotes/releases) · [User guide](docs/guide.md) · [Changelog](CHANGELOG.md)
+[Download](https://github.com/umineko73/ScreenPinNotes/releases) · [User guide](docs/guide.md) · [Examples](#turn-a-note-into-a-small-status-board) · [Changelog](CHANGELOG.md)
 
 ## Notes that fit your desktop
 
@@ -46,6 +46,19 @@ A darker palette for your desktop, including notes that display only an image. N
 | Note list | Search notes, show or hide them, and manage stacking order and reminders |
 | External files | Open `.md` / `.txt` / `.log` files as read-only notes that follow file changes (including logs a program keeps open while appending), with a configurable minimum refresh interval and a periodic check for shares that send no change notifications; `.log` files default to tail mode, showing only the last N lines as plain text and auto-scrolling to the newest line |
 | Local storage | Markdown bodies and JSON settings, with zip backup export and import |
+
+## Turn a note into a small status board
+
+A note can show whatever a script writes to a `.md` file, and it updates when the file changes. For example, colored dots can tell you whether an AI tool is waiting for your reply.
+
+![A note showing the status of AI tools: folded to one line of colored dots, and open with one line per conversation](examples/ai-status-note/status-note-en.png)
+
+| Example | What it shows |
+| --- | --- |
+| [AI Status Note](examples/ai-status-note/README.md) (prototype) | Status of Claude Code, Codex, GitHub Copilot CLI, and OpenCode conversations |
+| [Orca Status Note](examples/orca-status-note/README.md) | Status of every AI agent running in Orca |
+
+Build results, backup results, and anything else you can write to a `.md` file work the same way.
 
 ## Get started
 
