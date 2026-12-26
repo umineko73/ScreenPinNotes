@@ -49,7 +49,7 @@ A darker palette for your desktop, including notes that display only an image. N
 
 ## External file examples
 
-Open a `.md`, `.txt`, or `.log` file as a note, and the note updates whenever the file changes. Here is one way to use that.
+Open a `.md`, `.txt`, or `.log` file as a note, and the note updates whenever the file changes. Here are some ways to use that.
 
 ### Turn a note into a small status board
 
@@ -63,6 +63,14 @@ Have a script write a `.md` file, and the note shows the latest status. For exam
 | [Orca Status Note](examples/orca-status-note/README.md) | Status of every AI agent running in Orca |
 
 Build results, backup results, and anything else you can write to a `.md` file work the same way.
+
+### Watch a log
+
+Open a `.log` file, and the note shows the last lines as plain text and keeps scrolling to the newest one. Log levels such as `INFO`, `WARN`, and `ERROR` are colored. When new lines contain `ERROR` or `FATAL`, the note flashes red.
+
+![A note following a backup log, with INFO in green, WARN in orange, and ERROR in red](docs/log-note.png)
+
+For a log with another extension, such as `.txt`, turn on tail mode from the note's right-click menu. See the [user guide](docs/guide.md#tray-settings-and-external-files) for details.
 
 ## Get started
 
