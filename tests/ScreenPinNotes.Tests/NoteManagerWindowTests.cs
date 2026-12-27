@@ -170,6 +170,47 @@ public class NoteManagerWindowTests
         }
     }
 
+    // 見出しは、並べ替えの印が付いてもどの言語でも切れない。いちばん狭い幅でも横スクロールは出ない。
+    [WpfTheory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Headers_FitTheirColumns_WithTheSortMark(string language)
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var previous = app.Settings.Language;
+        NoteManagerWindow? manager = null;
+        try
+        {
+            app.Settings.Language = language;
+            manager = new NoteManagerWindow();
+            manager.Show();
+            manager.UpdateLayout();
+            var list = Descendants((FrameworkElement)manager.Content).OfType<ListView>().Single();
+            var scroll = Descendants(list).OfType<ScrollViewer>().First(s => s.TemplatedParent == list);
+            foreach (var tag in new[] { "Title", "State", "Snippet", "Reminder", "UpdatedAt", "Layer" })
+            {
+                var header = ((GridView)list.View).Columns.Select(c => (GridViewColumnHeader)c.Header).Single(h => (string?)h.Tag == tag);
+                header.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                manager.UpdateLayout();
+                var text = Descendants(header).OfType<TextBlock>().Single(t => t.Text == (string)header.Content);
+                Assert.Matches("[▲▼]$", text.Text);
+                var needed = new TextBlock { Text = text.Text, FontFamily = text.FontFamily, FontSize = text.FontSize, FontWeight = text.FontWeight };
+                needed.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                var left = text.TranslatePoint(new Point(), header).X;
+                Assert.True(left + needed.DesiredSize.Width <= header.ActualWidth, $"{text.Text}: {left} + {needed.DesiredSize.Width} > {header.ActualWidth}");
+            }
+            manager.Width = manager.MinWidth;
+            manager.UpdateLayout();
+            manager.UpdateLayout();
+            Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{scroll.ExtentWidth} > {scroll.ViewportWidth}");
+        }
+        finally
+        {
+            manager?.Close();
+            app.Settings.Language = previous;
+        }
+    }
+
     // 列は一覧の幅に収まり、横スクロールを出さない。狭いときはリマインダーの列をしまう。
     [WpfFact]
     public void Columns_FitTheListWidth_AndKeepAWidthTheUserChose()
