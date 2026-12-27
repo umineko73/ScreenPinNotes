@@ -349,9 +349,9 @@ public sealed class NoteManagerWindow : Window
         _titleColumn = AddColumn(grid, LocalizationService.T("NoteManagerTitleColumn"), nameof(NoteRow.Title), 180);
         AddStatusColumn(grid);
         _snippetColumn = AddColumn(grid, LocalizationService.T("NoteManagerSnippetColumn"), nameof(NoteRow.Snippet), 240);
-        _reminderColumn = AddColumn(grid, LocalizationService.T("NoteManagerReminderColumn"), nameof(NoteRow.Reminder), 125);
-        AddColumn(grid, LocalizationService.T("NoteManagerUpdatedColumn"), nameof(NoteRow.UpdatedAt), 125);
-        AddColumn(grid, LocalizationService.T("ZOrder"), nameof(NoteRow.Layer), 80);
+        _reminderColumn = AddColumn(grid, LocalizationService.T("NoteManagerReminderColumn"), nameof(NoteRow.Reminder), WidthForHeader("NoteManagerReminderColumn", 125));
+        AddColumn(grid, LocalizationService.T("NoteManagerUpdatedColumn"), nameof(NoteRow.UpdatedAt), WidthForHeader("NoteManagerUpdatedColumn", 125));
+        AddColumn(grid, LocalizationService.T("ZOrder"), nameof(NoteRow.Layer), WidthForHeader("ZOrder", 80));
         _fittedTitleWidth = _titleColumn.Width;
         UpdateSortHeaders();
         return grid;
@@ -423,7 +423,7 @@ public sealed class NoteManagerWindow : Window
         cell.SetValue(TextBlock.FontSizeProperty, 13.0);
         grid.Columns.Add(new GridViewColumn
         {
-            Header = columnHeader, Width = 100,
+            Header = columnHeader, Width = WidthForHeader("NoteManagerStateColumn", 100),
             CellTemplate = new DataTemplate { VisualTree = cell },
         });
     }
@@ -444,6 +444,21 @@ public sealed class NoteManagerWindow : Window
         };
         _sortHeaders.Add((columnHeader, header, property));
         return columnHeader;
+    }
+
+    /// <summary>
+    /// 見出しの左右の余白と、列の境目のつまみの分。
+    /// </summary>
+    private const double HeaderChromeWidth = 20;
+
+    /// <summary>
+    /// 見出しが並べ替えの印まで切れずに入る列の幅。言語によって見出しの長さが違うので、文字の幅を測る。
+    /// </summary>
+    private double WidthForHeader(string key, double minimum)
+    {
+        var text = new TextBlock { Text = LocalizationService.T(key) + " ▼", FontFamily = FontFamily, FontSize = FontSize };
+        text.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        return Math.Max(minimum, Math.Ceiling(text.DesiredSize.Width) + HeaderChromeWidth);
     }
 
     private GridViewColumn AddColumn(GridView grid, string header, string property, double width)
