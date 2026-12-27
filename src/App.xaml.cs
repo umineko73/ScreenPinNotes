@@ -137,10 +137,13 @@ public partial class App : System.Windows.Application, INoteWindowHost
         if (!isFirstInstance)
         {
             // 既に起動済み。開くファイルを渡すか、全表示を依頼して、自分は終了する
-            if (openPath == null || !OpenRequest.TrySend(OpenRequest.PipeName(instanceKey), openPath))
-                PostMessage(HWND_BROADCAST, _showAllMessage, 0, 0);
+            // 知らせを出している間に本体が入れ替わっても起動を妨げないよう、印は先に手放す。
             _instanceMutex.Dispose();
             _instanceMutex = null;
+            OpenRequest.HandOver(openPath,
+                path => OpenRequest.TrySend(OpenRequest.PipeName(instanceKey), path),
+                () => PostMessage(HWND_BROADCAST, _showAllMessage, 0, 0),
+                InformOpenRequestFailed);
             Shutdown();
             return;
         }
@@ -216,6 +219,16 @@ public partial class App : System.Windows.Application, INoteWindowHost
             path => Dispatcher.BeginInvoke(() => OpenExternalFile(path)), _openRequests.Token);
         try { RefreshExplorerMenu(); }
         catch (Exception ex) { ErrorReporter.ReportNonFatal("Refresh Explorer menu", ex); }
+    }
+
+    /// <summary>本体にファイルを渡せなかったと知らせる。設定は言葉と色のために読むだけで、保存はしない。</summary>
+    private void InformOpenRequestFailed(string path)
+    {
+        _settings = _storage.LoadSettings();
+        ConfirmationDialog.Inform(null,
+            string.Format(LocalizationService.T("OpenRequestFailedMessage"), Path.GetFileName(path)),
+            LocalizationService.T("OpenRequestFailedTitle"),
+            DialogKind.Warning);
     }
 
     /// <summary>

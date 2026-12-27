@@ -44,6 +44,20 @@ public static class OpenRequest
     public static string PipeName(string instanceKey)
         => "ScreenPinNotes.Open." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(instanceKey)))[..32];
 
+    /// <summary>
+    /// もう動いている本体に頼む。開くファイルが無ければ全表示を頼む。
+    /// ファイルを渡せなかったときは知らせるだけにする。全表示では、頼まれたファイルは
+    /// 開かないまま、隠してある付箋が画面に出てしまう。
+    /// </summary>
+    internal static void HandOver(string? path, Func<string, bool> send, Action showAll, Action<string> notifyFailed)
+    {
+        if (path == null) showAll();
+        else if (!send(path)) notifyFailed(path);
+    }
+
+    /// <summary>前に出る権利を渡す先。テストで差し替える。</summary>
+    internal static Action<int> AllowForeground = id => AllowSetForegroundWindow(id);
+
     /// <summary>本体へ渡す。本体がまだ起動の途中なら、受け取れるようになるまで少し待つ。</summary>
     public static bool TrySend(string pipeName, string path, int timeoutMs = 10_000)
     {
@@ -51,8 +65,8 @@ public static class OpenRequest
         {
             using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(timeoutMs);
-            // 前に出る権利は、右クリックで起動されたこちらが持っている。本体へ譲る。
-            AllowSetForegroundWindow(-1);
+            // 前に出る権利は、右クリックで起動されたこちらが持っている。本体へだけ譲る。
+            if (GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var serverId)) AllowForeground((int)serverId);
             pipe.Write(Encoding.UTF8.GetBytes(path));
             pipe.Flush();
             return true;
@@ -97,6 +111,10 @@ public static class OpenRequest
         }
         return Encoding.UTF8.GetString(data.ToArray());
     }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
 
     [DllImport("user32.dll")]
     private static extern bool AllowSetForegroundWindow(int processId);
