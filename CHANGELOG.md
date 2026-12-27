@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.21 (2026-12-28)
+
+### What's new
+
+- **Open with ScreenPinNotes** in the File Explorer right-click menu for `.md`, `.markdown`, `.txt`, and `.log` files. Turn it on under **Settings → Behavior** (off by default).
+- The font picker shows each font in its own typeface and has a search box.
+- A **Blend** note border color that matches the note.
+- A cleaner look for Settings, the note list, dialogs, and menus. Right-click menus have icons and list only what you can use.
+- Long lines wrap while editing. To scroll sideways instead, turn it off under **Settings → Behavior**.
+- Checkboxes line up with the left edge of the text.
+- Animations are smoother and turn off with the Windows **Animation effects** setting.
+
+### Fixes
+
+- Clicking again right after collapsing a note no longer hits a button by mistake.
+- Dates are readable in the dark theme.
+
 ## 0.2.20 (2026-12-27)
 
 ### What's new
