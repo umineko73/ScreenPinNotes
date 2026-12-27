@@ -318,6 +318,8 @@
                          LostKeyboardFocus="ContentBox_LostKeyboardFocus"
                          PreviewKeyDown="ContentBox_PreviewKeyDown">
                 <RichTextBox.Resources>
+                    <!-- 縦横のスクロールバーが交わる角は、標準ではテーマの色の四角になる。付箋の色を透かす。 -->
+                    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent"/>
                     <Style TargetType="Paragraph">
                         <Setter Property="Margin" Value="0"/>
                     </Style>
@@ -369,6 +371,8 @@
                      LostKeyboardFocus="BodyEditBox_LostKeyboardFocus"
                      PreviewKeyDown="ContentBox_PreviewKeyDown">
                 <TextBox.Resources>
+                    <!-- 縦横のスクロールバーが交わる角は、標準ではテーマの色の四角になる。付箋の色を透かす。 -->
+                    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent"/>
                     <Style TargetType="ScrollBar" BasedOn="{StaticResource NoteScrollBar}"/>
                 </TextBox.Resources>
             </TextBox>

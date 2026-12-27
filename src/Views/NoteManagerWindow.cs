@@ -124,12 +124,18 @@ public sealed class NoteManagerWindow : Window
         _listView.ToolTip = null;
         var rowStyle = new Style(typeof(System.Windows.Controls.ListViewItem));
         rowStyle.Setters.Add(new Setter(System.Windows.Controls.Control.PaddingProperty, new Thickness(6, 5, 6, 5)));
+        // 外部ファイルのパスは列にせず、行に乗せたときに見せる（検索の対象には入っている）。
+        rowStyle.Setters.Add(new Setter(ToolTipProperty, new WpfBinding(nameof(NoteRow.PathToolTip))));
         // 非表示の付箋は薄く描き、表示中のものと見分けられるようにする。
         var hiddenTrigger = new DataTrigger { Binding = new WpfBinding(nameof(NoteRow.IsHidden)), Value = true };
         hiddenTrigger.Setters.Add(new Setter(OpacityProperty, 0.55));
         rowStyle.Triggers.Add(hiddenTrigger);
         _listView.ItemContainerStyle = rowStyle;
         _listView.View = BuildGridView();
+        _listView.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, e) =>
+        {
+            if (e.ViewportWidthChange != 0) FitColumns(e.ViewportWidth);
+        }));
         _listView.MouseDoubleClick += (_, e) =>
         {
             if (e.OriginalSource is DependencyObject source &&
@@ -325,19 +331,55 @@ public sealed class NoteManagerWindow : Window
         menu.IsOpen = true;
     }
 
+    private GridViewColumn _titleColumn = null!;
+    private GridViewColumn _snippetColumn = null!;
+    private GridViewColumn _reminderColumn = null!;
+    private double _fittedTitleWidth;
+
     private GridView BuildGridView()
     {
         var grid = new GridView();
         AddSwatchColumn(grid);
-        AddColumn(grid, LocalizationService.T("NoteManagerTitleColumn"), nameof(NoteRow.Title), 220);
+        _titleColumn = AddColumn(grid, LocalizationService.T("NoteManagerTitleColumn"), nameof(NoteRow.Title), 180);
         AddStatusColumn(grid);
-        AddColumn(grid, LocalizationService.T("NoteManagerSnippetColumn"), nameof(NoteRow.Snippet), 280);
-        AddColumn(grid, LocalizationService.T("NoteManagerReminderColumn"), nameof(NoteRow.Reminder), 130);
-        AddColumn(grid, LocalizationService.T("NoteManagerUpdatedColumn"), nameof(NoteRow.UpdatedAt), 130);
+        _snippetColumn = AddColumn(grid, LocalizationService.T("NoteManagerSnippetColumn"), nameof(NoteRow.Snippet), 240);
+        _reminderColumn = AddColumn(grid, LocalizationService.T("NoteManagerReminderColumn"), nameof(NoteRow.Reminder), 125);
+        AddColumn(grid, LocalizationService.T("NoteManagerUpdatedColumn"), nameof(NoteRow.UpdatedAt), 125);
         AddColumn(grid, LocalizationService.T("ZOrder"), nameof(NoteRow.Layer), 80);
-        AddColumn(grid, LocalizationService.T("NoteManagerPathColumn"), nameof(NoteRow.Path), 220);
+        _fittedTitleWidth = _titleColumn.Width;
         UpdateSortHeaders();
         return grid;
+    }
+
+    /// <summary>行の左右の余白と枠。列に使える幅から引く。</summary>
+    private const double RowChromeWidth = 20;
+    private const double MinTitleWidth = 110;
+    private const double MaxTitleWidth = 260;
+    private const double MinSnippetWidth = 140;
+    /// <summary>タイトルと本文に使える幅がこれより狭いと、リマインダーの列をしまう（日時は状態の印で読める）。</summary>
+    private const double MinFlexibleWidth = 340;
+
+    /// <summary>
+    /// 列を一覧の幅に収める。タイトルと本文が残りの幅を分け合い、ほかの列は今の幅のまま。
+    /// 利用者がタイトルの幅を変えたときは、その幅を守って本文だけを伸び縮みさせる。
+    /// </summary>
+    private void FitColumns(double viewportWidth)
+    {
+        if (viewportWidth <= 0 || _listView.View is not GridView grid) return;
+        var others = grid.Columns
+            .Where(c => c != _titleColumn && c != _snippetColumn && c != _reminderColumn)
+            .Sum(c => c.Width);
+        var flexible = viewportWidth - RowChromeWidth - others;
+        var showReminder = flexible - _reminderColumn.Width >= MinFlexibleWidth || _sortProperty == nameof(NoteRow.Reminder);
+        if (showReminder) flexible -= _reminderColumn.Width;
+        if (showReminder != grid.Columns.Contains(_reminderColumn))
+        {
+            if (showReminder) grid.Columns.Insert(grid.Columns.IndexOf(_snippetColumn) + 1, _reminderColumn);
+            else grid.Columns.Remove(_reminderColumn);
+        }
+        if (Math.Abs(_titleColumn.Width - _fittedTitleWidth) < 0.5)
+            _titleColumn.Width = _fittedTitleWidth = Math.Clamp(Math.Floor(flexible * 0.4), MinTitleWidth, MaxTitleWidth);
+        _snippetColumn.Width = Math.Max(MinSnippetWidth, Math.Floor(flexible - _titleColumn.Width));
     }
 
     /// <summary>行の先頭の色見本。付箋の地の色にアクセント色の縁を付け、アイコンを載せる。</summary>
@@ -375,7 +417,7 @@ public sealed class NoteManagerWindow : Window
         cell.SetValue(TextBlock.FontSizeProperty, 13.0);
         grid.Columns.Add(new GridViewColumn
         {
-            Header = columnHeader, Width = 110,
+            Header = columnHeader, Width = 100,
             CellTemplate = new DataTemplate { VisualTree = cell },
         });
     }
@@ -398,14 +440,16 @@ public sealed class NoteManagerWindow : Window
         return columnHeader;
     }
 
-    private void AddColumn(GridView grid, string header, string property, double width)
+    private GridViewColumn AddColumn(GridView grid, string header, string property, double width)
     {
-        grid.Columns.Add(new GridViewColumn
+        var column = new GridViewColumn
         {
             Header = SortableHeader(header, property),
             Width = width,
             DisplayMemberBinding = new WpfBinding(property),
-        });
+        };
+        grid.Columns.Add(column);
+        return column;
     }
 
     private void UpdateSortHeaders()
@@ -422,7 +466,6 @@ public sealed class NoteManagerWindow : Window
         nameof(NoteRow.Snippet) => row.Snippet,
         nameof(NoteRow.Reminder) => row.ReminderAtValue ?? DateTime.MinValue,
         nameof(NoteRow.UpdatedAt) => row.UpdatedAtValue,
-        nameof(NoteRow.Path) => row.Path,
         _ => row.Layer,
     };
 
@@ -624,6 +667,7 @@ public sealed class NoteManagerWindow : Window
         public string StatusGlyphs { get; init; } = "";
         public string? StatusText { get; init; }
         public string State => StatusGlyphs;
+        public string? PathToolTip => Path.Length == 0 ? null : Path;
         public DateTime UpdatedAtValue { get; init; }
         public DateTime? ReminderAtValue { get; init; }
 
@@ -641,8 +685,9 @@ public sealed class NoteManagerWindow : Window
             if (note.IsHidden) marks.Add((UiIcons.Hide, LocalizationService.T("NoteManagerHidden")));
             if (note.IsTopmost) marks.Add((UiIcons.Pin, LocalizationService.T("TopmostTooltip")));
             if (note.IsReadOnly) marks.Add((UiIcons.Lock, LocalizationService.T("NoteManagerLocked")));
-            if (note.Reminder?.NextAt != null) marks.Add((UiIcons.Clock, LocalizationService.T("NoteManagerReminderColumn")));
-            if (note.IsExternalContent) marks.Add((UiIcons.Link, LocalizationService.T("NoteManagerTypeExternal")));
+            if (note.Reminder?.NextAt is { } nextAt)
+                marks.Add((UiIcons.Clock, $"{LocalizationService.T("NoteManagerReminderColumn")}: {nextAt:yyyy/MM/dd HH:mm}"));
+            if (note.IsExternalContent) marks.Add((UiIcons.Link, $"{LocalizationService.T("NoteManagerTypeExternal")}: {note.ExternalContentPath}"));
 
             var (background, accent) = NoteAppearance.ResolveColors(note);
             return new NoteRow(

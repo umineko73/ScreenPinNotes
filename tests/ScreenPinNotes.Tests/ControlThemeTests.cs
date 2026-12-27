@@ -62,4 +62,93 @@ public class ControlThemeTests
         }
         finally { window.Close(); }
     }
+
+    private static double Contrast(Color a, Color b)
+    {
+        static double Channel(byte v) { var c = v / 255.0; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+        static double Luminance(Color c) => 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+        var (x, y) = (Luminance(a), Luminance(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    private static ContentPresenter Label(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ContentPresenter presenter) return presenter;
+            if (Label(child) is { } found) return found;
+        }
+        return null!;
+    }
+
+    // WPF 標準の日付欄は文字色が固定で、ダークでは地に溶けて読めなかった。
+    [WpfTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DatePicker_TextAndCalendarFollowTheTheme(bool dark)
+    {
+        WpfApplicationFixture.Ensure();
+        var picker = new DatePicker { SelectedDate = new DateTime(2026, 12, 27), Width = 200 };
+        var window = new Window { Width = 400, Height = 300, Content = picker };
+        try
+        {
+            ControlTheme.Apply(window, dark);
+            window.Show(); window.UpdateLayout();
+            var text = (DatePickerTextBox)picker.Template.FindName("PART_TextBox", picker);
+            Assert.Contains("27", text.Text);
+            var surface = ((SolidColorBrush)picker.Background).Color;
+            Assert.True(Contrast(((SolidColorBrush)text.Foreground).Color, surface) >= 4.5);
+
+            picker.IsDropDownOpen = true;
+            var popup = (Popup)picker.Template.FindName("PART_Popup", picker);
+            var calendar = Assert.IsType<System.Windows.Controls.Calendar>(popup.Child);
+            calendar.UpdateLayout();
+            var item = (CalendarItem)calendar.Template.FindName("PART_CalendarItem", calendar);
+            var month = (Grid)item.Template.FindName("PART_MonthView", item);
+            var days = month.Children.OfType<CalendarDayButton>().ToList();
+            Assert.Equal(42, days.Count);
+            // ボタンの Foreground ではなく、テンプレートの中で実際に描かれる文字の色を見る。
+            Assert.All(days, d =>
+            {
+                var label = Label(d);
+                var ground = d.IsSelected ? ((SolidColorBrush)window.Resources["SettingsAccent"]).Color : surface;
+                Assert.True(Contrast(((SolidColorBrush)label.GetValue(System.Windows.Documents.TextElement.ForegroundProperty)).Color, ground) >= 4.5);
+            });
+            Assert.Single(days, d => d.IsSelected);
+
+            calendar.DisplayMode = CalendarMode.Year;
+            calendar.UpdateLayout();
+            Assert.Equal(Visibility.Hidden, month.Visibility);
+            var year = (Grid)item.Template.FindName("PART_YearView", item);
+            Assert.Equal(Visibility.Visible, year.Visibility);
+            var months = year.Children.OfType<CalendarButton>().ToList();
+            Assert.Equal(12, months.Count);
+            Assert.All(months.Where(m => !m.HasSelectedDays), m => Assert.True(
+                Contrast(((SolidColorBrush)Label(m).GetValue(System.Windows.Documents.TextElement.ForegroundProperty)).Color, surface) >= 4.5));
+        }
+        finally { picker.IsDropDownOpen = false; window.Close(); }
+    }
+
+    // 縦横のスクロールバーが交わる角に、テーマの色の四角を出さない。
+    [WpfTheory]
+    [InlineData("ContentBox")]
+    [InlineData("BodyEditBox")]
+    public void NoteScrollCorner_IsTransparent(string name)
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ScreenPinNotes.Tests", Guid.NewGuid().ToString());
+        var window = new ScreenPinNotes.Views.StickyNoteWindow(
+            new ScreenPinNotes.ViewModels.StickyNoteViewModel(new ScreenPinNotes.Models.StickyNote(), app.Settings), new StorageService(root));
+        try
+        {
+            var box = (FrameworkElement)window.FindName(name);
+            Assert.Equal(Colors.Transparent, ((SolidColorBrush)box.FindResource(SystemColors.ControlBrushKey)).Color);
+        }
+        finally
+        {
+            window.Close();
+            if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+        }
+    }
 }

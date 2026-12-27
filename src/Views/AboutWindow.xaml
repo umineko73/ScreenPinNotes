@@ -27,7 +27,7 @@
             <Image x:Name="AppIconImage" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center"/>
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="ScreenPinNotes" FontSize="18" FontWeight="Bold"/>
-                <TextBlock x:Name="VersionText" FontSize="12" Foreground="Gray"/>
+                <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource SettingsMuted}"/>
             </StackPanel>
         </StackPanel>
 
@@ -36,7 +36,7 @@
         <TextBlock x:Name="LicenseText" Margin="0,0,0,12" TextWrapping="Wrap"/>
 
         <TextBlock Margin="0,0,0,20">
-            <Hyperlink x:Name="RepoLink" RequestNavigate="RepoLink_RequestNavigate">
+            <Hyperlink x:Name="RepoLink" Foreground="{DynamicResource SettingsAccent}" RequestNavigate="RepoLink_RequestNavigate">
                 https://github.com/umineko73/ScreenPinNotes
             </Hyperlink>
         </TextBlock>

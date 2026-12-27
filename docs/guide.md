@@ -139,7 +139,7 @@ Use the mini toolbar for colors, fonts, and icons. Unavailable actions are disab
 
 ![The note list window](note-list-en.png)
 
-Open **Note list** from the tray. Each row starts with the note's color and icon, and the **Status** column shows marks for hidden, always on top, edit lock, reminder, and external file (hidden notes are drawn dimmed). Title, body excerpt, reminder, update time, layer order, and external path are also listed. The list updates on its own when notes change.
+Open **Note list** from the tray. Each row starts with the note's color and icon, and the **Status** column shows marks for hidden, always on top, edit lock, reminder, and external file (hidden notes are drawn dimmed). Title, body excerpt, reminder, update time, and layer order are also listed. Hover a row to see an external file's path. The body column stretches with the window, and the reminder column is put away when the window is narrow (hover the status marks to read the time). The list updates on its own when notes change.
 
 Above the list are **Show, Hide, layer moves, and Delete**. Reminder and external-file actions are in the **...** button and the row's context menu. **New note** and **Open external file** sit at the top right. Press Delete to delete the selected note and Enter to show it.
 
