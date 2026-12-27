@@ -108,7 +108,7 @@ public sealed class AppSettings
 
     /// <summary>既定の外枠の色。設定が「グレー」のときに使う。</summary>
     public const string DefaultNoteBorderHex = "#9A9A9A";
-    /// <summary>「なじむ色」の枠。薄い黒を重ね、付箋の地の色が透けて少し濃く見える。</summary>
+    /// <summary>「なじむ色」の枠。半透明の薄い黒。枠は地の色の外側に描かれるので、後ろの壁紙や窓が透ける。</summary>
     public const string BlendNoteBorderHex = "#28000000";
     public bool DoubleClickToToggleView { get; set; } = true;
     /// <summary>各付箋のウィンドウをタスクバーにも表示するかどうか。</summary>

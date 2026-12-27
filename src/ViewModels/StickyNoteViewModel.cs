@@ -663,6 +663,12 @@ public class StickyNoteViewModel : INotifyPropertyChanged
         private set { _noteBorderBrush = value; OnPropertyChanged(); }
     }
 
+    // ホバーで出る縁。枠の色が「なじむ色」のときは付箋の外枠とそろえる。
+    private bool UsesBlendBorder => string.Equals(
+        _settings.NoteBorderColor, AppSettings.NoteBorderBlend, StringComparison.OrdinalIgnoreCase);
+    public WpfBrush HoverButtonBorderBrush => UsesBlendBorder ? NoteBorderBrush : TitleBarForeground;
+    public WpfBrush HoverOverlayBorderBrush => UsesBlendBorder ? NoteBorderBrush : HeaderBrush;
+
     private WpfBrush _textForeground = WpfBrushes.Black;
     public WpfBrush TextForeground
     {
@@ -757,6 +763,8 @@ public class StickyNoteViewModel : INotifyPropertyChanged
         TitleBarForeground = appearance.TitleBarForeground;
         TextForeground = appearance.TextForeground;
         NoteBorderBrush = appearance.NoteBorderBrush;
+        OnPropertyChanged(nameof(HoverButtonBorderBrush));
+        OnPropertyChanged(nameof(HoverOverlayBorderBrush));
         EndOfTextShadeBrush = EndOfTextShade();
         ScrollThumbBrush = Fade(appearance.TextForeground, 0x4D);
         ScrollThumbHoverBrush = Fade(appearance.TextForeground, 0x99);

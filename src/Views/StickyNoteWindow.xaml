@@ -398,7 +398,7 @@
                         Visibility="Collapsed"
                         CornerRadius="6"
                         Background="{Binding TitleBarBrush}"
-                        BorderBrush="{Binding HeaderBrush}"
+                        BorderBrush="{Binding HoverOverlayBorderBrush}"
                         BorderThickness="1"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                             Margin="6,1,3,1">
