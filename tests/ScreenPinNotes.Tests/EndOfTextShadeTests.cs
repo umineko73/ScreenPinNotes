@@ -98,11 +98,14 @@ public class EndOfTextShadeTests
         var text = string.Concat(Enumerable.Repeat("折り返すくらいの長い行です。", 8));
         var window = CreateWindow(text, out var temp);
         var settings = App.Current.Settings;
+        var previous = settings.WrapLinesWhileEditing;
         using (temp)
         {
             try
             {
-                Assert.False(new AppSettings().WrapLinesWhileEditing);
+                Assert.True(new AppSettings().WrapLinesWhileEditing);
+                settings.WrapLinesWhileEditing = false;
+                window.RefreshSettings();
                 Edit(window);
                 var shade = Find<Border>(window, "EndOfTextShade");
                 var box = Find<TextBox>(window, "BodyEditBox");
@@ -131,7 +134,7 @@ public class EndOfTextShadeTests
                 Assert.Equal(oneLine, shade.Margin.Top, 1);
                 Assert.Equal(text, box.Text);
             }
-            finally { settings.WrapLinesWhileEditing = false; window.Close(); }
+            finally { settings.WrapLinesWhileEditing = previous; window.Close(); }
         }
 
         void Drain() => window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);

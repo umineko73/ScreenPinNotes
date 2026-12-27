@@ -22,7 +22,7 @@ Title bar visibility and collapse/expand are independent settings.
 - Image-only notes show their image path in single-line mode. Narrow notes retain the end, such as `…/photos/image.png`.
 - An empty title falls back to the body. A title you enter takes priority.
 - Editing shows Markdown source and an *Editing* label. The label moves above the horizontal scrollbar when it appears. Edit width and height are remembered separately from view mode.
-- Long lines scroll sideways while editing. Turn on **Wrap long lines to the note width** under **Settings → Behavior → Editing** to wrap them instead. Wrapping is only visual; no line breaks are added to the text.
+- Long lines wrap to the note width while editing. Wrapping is only visual; no line breaks are added to the text. For wide tables, turn off **Wrap long lines to the note width** under **Settings → Behavior → Editing** to scroll sideways instead.
 - While editing, the area below the last line is shaded slightly darker so you can see where the text ends. Text that fills the box leaves nothing to shade.
 - Expanding a note temporarily brings it above pinned notes while you work with it. Switching to another window or collapsing the note ends this temporary raise without changing its pin setting.
 

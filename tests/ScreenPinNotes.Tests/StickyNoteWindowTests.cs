@@ -728,7 +728,7 @@ public class StickyNoteWindowTests
     {
         EnsureApplication();
         using var temp = new TempDataDirectory();
-        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote { Content = "short" }, new AppSettings()), new StorageService(temp.Path));
+        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote { Content = "short" }, new AppSettings { WrapLinesWhileEditing = false }), new StorageService(temp.Path));
         try
         {
             window.Show();
@@ -4058,7 +4058,7 @@ public class StickyNoteWindowTests
         var note = new StickyNote { IsTitleBarHidden = true, Width = 260, Height = 220,
             EditWidth = 260, EditHeight = 220, Content = new string('x', 200) };
         var window = new StickyNoteWindow(new StickyNoteViewModel(note,
-            new AppSettings { ShowTitleBarHiddenSpine = showSpine }), new StorageService(temp.Path));
+            new AppSettings { ShowTitleBarHiddenSpine = showSpine, WrapLinesWhileEditing = false }), new StorageService(temp.Path));
         try
         {
             window.Show();
