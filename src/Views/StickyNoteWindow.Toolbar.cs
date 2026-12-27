@@ -215,26 +215,20 @@ public partial class StickyNoteWindow
         => Settings.IsDarkTheme;
 
     private void Font_Click(object sender, RoutedEventArgs e)
-        => OpenFontPicker(AnchorBelow((UIElement)sender));
+        => OpenFontPicker(AnchorBelow((UIElement)sender), sender as WpfButton);
 
-    /// <summary>
-    /// フォント一覧を開く。アイコン・色のピッカーと同じく、マウスや押したボタンのすぐ下に出し、
-    /// 縦・横とも付箋に一部重ねる（<see cref="PickerOrigin"/>）。一覧には影の余白が無い。
-    /// </summary>
-    private void OpenFontPicker(System.Windows.Point anchorOnScreen)
+    private void OpenFontPicker(System.Windows.Point anchorOnScreen, WpfButton? trigger)
     {
         if (_fontPopup == null) return;
 
+        if (_fontPopup.IsOpen)
+        {
+            _fontPopup.IsOpen = false;
+            return;
+        }
+
         ClosePickerPopups(except: _fontPopup);
-        var anchor = RootBorder.PointFromScreen(anchorOnScreen);
-        var card = _fontPopup.Child as FrameworkElement;
-        card?.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-        var (x, y) = PickerOrigin(anchor, new System.Windows.Size(RootBorder.ActualWidth, RootBorder.ActualHeight), card?.DesiredSize ?? default);
-        _fontPopup.PlacementTarget = RootBorder;
-        _fontPopup.Placement = PlacementMode.Relative;
-        _fontPopup.HorizontalOffset = x;
-        _fontPopup.VerticalOffset = y;
-        _fontPopup.IsOpen = true;
+        OpenPickerOverNote(_fontPopup, anchorOnScreen, trigger);
     }
 
     private void Color_Click(object sender, RoutedEventArgs e)

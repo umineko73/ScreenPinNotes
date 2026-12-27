@@ -45,4 +45,35 @@ public class FontCatalogTests
         restored.Normalize();
         Assert.Equal(7, restored.FontUsage["Yu Gothic UI"]);
     }
+
+    private static readonly FontCatalog.Entry[] Sample =
+        [new("Consolas", "Consolas"), new("Meiryo", "メイリオ"), new("MS Gothic", "ＭＳ ゴシック"), new("MS Mincho", "ＭＳ 明朝")];
+
+    // 全角・半角、大文字・小文字、ひらがな・カタカナ、英語名のどれで打っても見つかる。
+    [Theory]
+    [InlineData("ms", "MS Gothic,MS Mincho")]
+    [InlineData("ｍｓ　ごしっく", "MS Gothic")]
+    [InlineData("めいりお", "Meiryo")]
+    [InlineData("meir", "Meiryo")]
+    [InlineData("明朝", "MS Mincho")]
+    [InlineData("zzz", "")]
+    public void BuildRows_FindsFontsByEitherName(string query, string expected)
+    {
+        var rows = FontCatalog.BuildRows(Sample, new Dictionary<string, int> { ["Meiryo"] = 3 }, null, query, "F", "A");
+        Assert.Equal(expected, string.Join(",", rows.Select(r => r.Source)));
+        Assert.All(rows, r => Assert.Null(r.Heading));
+    }
+
+    [Fact]
+    public void BuildRows_PutsFrequentFontsFirstUnderHeadings()
+    {
+        var usage = new Dictionary<string, int> { ["Meiryo"] = 1, ["MS Mincho"] = 4, ["Gone"] = 9 };
+        var rows = FontCatalog.BuildRows(Sample, usage, "meiryo", " ", "F", "A");
+        Assert.Equal(["MS Mincho", "Meiryo", "Consolas", "Meiryo", "MS Gothic", "MS Mincho"], rows.Select(r => r.Source));
+        Assert.Equal(["F", null, "A", null, null, null], rows.Select(r => r.Heading));
+        Assert.Equal([1, 3], Enumerable.Range(0, rows.Length).Where(i => rows[i].IsCurrent));
+
+        // まだ何も使っていなければ、見出しも出さない。
+        Assert.All(FontCatalog.BuildRows(Sample, new Dictionary<string, int>(), null, null, "F", "A"), r => Assert.Null(r.Heading));
+    }
 }

@@ -385,6 +385,7 @@ public partial class StickyNoteWindow : Window
         // can then toggle the actual open state, without WPF dismissing it first.
         _colorPopup.StaysOpen = true;
         _iconPopup.StaysOpen = true;
+        _fontPopup.StaysOpen = true;
     }
 
     private bool _watchingPickerInput;
@@ -394,7 +395,7 @@ public partial class StickyNoteWindow : Window
         if (e.StagingItem.Input is not MouseButtonEventArgs mouse ||
             mouse.RoutedEvent != Mouse.PreviewMouseDownEvent) return;
 
-        foreach (var popup in new[] { _colorPopup, _iconPopup })
+        foreach (var popup in new[] { _colorPopup, _fontPopup, _iconPopup })
         {
             if (popup?.IsOpen != true) continue;
             // 影の余白ではなくカード本体で内外を判断する（付箋の上に重ねて開くので、

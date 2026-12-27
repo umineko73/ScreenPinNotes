@@ -1686,13 +1686,111 @@ public class StickyNoteWindowTests
             var popup = (Popup)typeof(StickyNoteWindow).GetField("_fontPopup", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
             popup.PlacementTarget = window;
             popup.IsOpen = true;
-            var panel = (StackPanel)((Border)popup.Child).Child;
-            var list = panel.Children.OfType<ListBox>().Single();
+            var (_, list) = FontPickerParts(popup);
             for (var i = 0; i < 100 && list.ItemsSource == null; i++) await Task.Delay(50);
             Assert.NotNull(list.ItemsSource);
             Assert.NotEmpty(list.Items.Cast<object>());
-            Assert.All(list.Items.Cast<object>(), item => Assert.IsType<FontCatalog.Entry>(item));
+            Assert.All(list.Items.Cast<object>(), item => Assert.IsType<FontCatalog.Row>(item));
             popup.IsOpen = false;
+        }
+        finally { window.Close(); }
+    }
+
+    // 中身がとても長くても、つまみは切れずに掴める長さで出る。
+    [WpfTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ScrollThumb_StaysGrabbableInVeryLongContent(bool horizontal)
+    {
+        EnsureApplication();
+        var viewer = new ScrollViewer
+        {
+            Content = new Border { Width = horizontal ? 60000 : 50, Height = horizontal ? 50 : 60000 },
+            HorizontalScrollBarVisibility = horizontal ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden,
+        };
+        var window = new Window { Width = 300, Height = 300, ShowActivated = false, Content = viewer };
+        ControlTheme.Apply(window, false);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var bar = (ScrollBar)viewer.Template.FindName(horizontal ? "PART_HorizontalScrollBar" : "PART_VerticalScrollBar", viewer);
+            var thumb = ((Track)bar.Template.FindName("PART_Track", bar)).Thumb;
+            Assert.Equal(24, horizontal ? thumb.ActualWidth : thumb.ActualHeight, 1.0);
+            Assert.Null(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(thumb));
+        }
+        finally { window.Close(); }
+    }
+
+    private static (TextBox Search, ListBox List) FontPickerParts(Popup popup)
+    {
+        static IEnumerable<DependencyObject> All(DependencyObject root) => LogicalTreeHelper.GetChildren(root)
+            .OfType<DependencyObject>().SelectMany(child => All(child).Prepend(child));
+        var parts = All(popup.Child).ToArray();
+        return (parts.OfType<TextBox>().Single(), parts.OfType<ListBox>().Single());
+    }
+
+    // 入力先が検索欄に移っても付箋は編集のまま、選択画面も開いたまま。
+    // 打って Enter で選べ、選んだら閉じて使った回数を覚え、入力先は本文へ戻る。
+    [WpfFact]
+    public async Task FontPicker_TypingFiltersAndEnterChooses()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var settings = new AppSettings();
+        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote { Content = "body" }, settings),
+            new StorageService(temp.Path));
+        try
+        {
+            window.Show();
+            InvokePrivate(window, "EnterEditMode");
+            var button = (Button)window.FindName("FontButton");
+            InvokePrivate(window, "Font_Click", button, new RoutedEventArgs());
+            var popup = GetPrivateField<Popup>(window, "_fontPopup");
+            var (search, list) = FontPickerParts(popup);
+            for (var i = 0; i < 100 && list.ItemsSource == null; i++) await Task.Delay(50);
+            await Task.Delay(200);
+            Assert.True(popup.IsOpen);
+            Assert.Equal(-1, list.SelectedIndex);
+            if (window.IsActive) Assert.True(search.IsKeyboardFocused);
+            Assert.Equal(Visibility.Visible, ((TextBox)window.FindName("BodyEditBox")).Visibility);
+
+            void Press(Key key) => search.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(search), 0, key) { RoutedEvent = UIElement.PreviewKeyDownEvent });
+
+            search.Text = "segoe ui";
+            Assert.All(list.Items.Cast<FontCatalog.Row>(), row => Assert.Contains("Segoe UI", row.Source));
+            Assert.Equal(0, list.SelectedIndex);
+            search.Text = "no such font 123";
+            Assert.Empty(list.Items);
+            Press(Key.Escape);
+            Assert.True(popup.IsOpen);
+            Assert.Equal("", search.Text);
+
+            search.Text = "segoe ui";
+            Press(Key.Down);
+            Press(Key.Up);
+            var chosen = (FontCatalog.Row)list.SelectedItem;
+            Press(Key.Enter);
+            Assert.False(popup.IsOpen);
+            Assert.Equal(chosen.Source, window.ViewModel.FontFamily);
+            Assert.Equal(1, settings.FontUsage[chosen.Source]);
+            await Task.Delay(300);
+            if (window.IsActive) Assert.True(((TextBox)window.FindName("BodyEditBox")).IsKeyboardFocused);
+
+            // 次に開くと、検索は空で、選んだフォントが「よく使う」の先頭にチェック付きで出る。
+            InvokePrivate(window, "Font_Click", button, new RoutedEventArgs());
+            await Task.Delay(200);
+            Assert.Equal("", search.Text);
+            var first = (FontCatalog.Row)list.Items[0];
+            Assert.Equal((chosen.Source, true), (first.Source, first.IsCurrent));
+            Assert.NotNull(first.Heading);
+            // 見える分だけ行を作る（フォントの数だけ描かない）。
+            Assert.InRange(Enumerable.Range(0, list.Items.Count).Count(i => list.ItemContainerGenerator.ContainerFromIndex(i) != null), 1, 40);
+            // 同じボタンをもう一度押すと閉じる。
+            Assert.True(popup.StaysOpen);
+            InvokePrivate(window, "Font_Click", button, new RoutedEventArgs());
+            Assert.False(popup.IsOpen);
         }
         finally { window.Close(); }
     }
@@ -3389,21 +3487,21 @@ public class StickyNoteWindowTests
                 popup.IsOpen = false;
             }
 
-            // フォント一覧（影の余白なし）も同じ。付箋から遠い右下を指しても、付箋に 24 以上重なる。
+            // フォント一覧も同じ。付箋から遠い右下を指しても、付箋に 24 以上重なる。
             var far = root.PointToScreen(new Point(root.ActualWidth + 2000, root.ActualHeight + 2000));
-            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [far]);
+            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [far, null]);
             var font = GetPrivateField<Popup>(window, "_fontPopup");
             Assert.True(font.IsOpen);
             Assert.Same(root, font.PlacementTarget);
             Assert.Equal(PlacementMode.Relative, font.Placement);
-            Assert.Equal(root.ActualWidth - 24, font.HorizontalOffset, 3);
-            Assert.Equal(root.ActualHeight - 24, font.VerticalOffset, 3);
+            Assert.Equal(root.ActualWidth - 24, font.HorizontalOffset + ShadowMargin, 3);
+            Assert.Equal(root.ActualHeight - 24, font.VerticalOffset + ShadowMargin, 3);
             // ボタンのすぐ下に出る（付箋の上のほうのボタンなら、下端までは下げない）。
             font.IsOpen = false;
             var near = root.PointToScreen(new Point(40, 20));
-            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [near]);
-            Assert.Equal(24, font.HorizontalOffset, 3);
-            Assert.Equal(24, font.VerticalOffset, 3);
+            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [near, null]);
+            Assert.Equal(24, font.HorizontalOffset + ShadowMargin, 3);
+            Assert.Equal(24, font.VerticalOffset + ShadowMargin, 3);
             font.IsOpen = false;
         }
         finally

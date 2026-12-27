@@ -67,6 +67,7 @@ public static class UiIcons
     public const string ArrowDown = "\uE74B";
     public const string Ringer = "";      // reminders
     public const string More = "\uE712";
+    public const string Search = "\uE721";
     public const string SelectAll = "\uE8B3";
     public const string OpenInNew = "\uE8A7";
     public const string Rename = "\uE8AC";
