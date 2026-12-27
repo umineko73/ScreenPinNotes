@@ -43,7 +43,7 @@ public sealed class NoteHistory(string noteDirectory)
     {
         if (string.IsNullOrWhiteSpace(content)) return null;
         var latest = Entries().FirstOrDefault();
-        if (latest != null && Read(latest) == content) return null;
+        if (latest != null && HasContent(latest, content)) return null;
 
         Directory.CreateDirectory(_folder);
         // 新しいものがいつも先頭に並ぶようにする。同じ秒に消した番号は使い回さず、
@@ -74,6 +74,13 @@ public sealed class NoteHistory(string noteDirectory)
     }
 
     public static string Read(NoteHistoryEntry entry) => File.ReadAllText(entry.Path, Encoding.UTF8);
+
+    /// <summary>読めないときは違う本文とみなす。同じものが2つ残るだけで、残せないよりよい。</summary>
+    private static bool HasContent(NoteHistoryEntry entry, string content)
+    {
+        try { return Read(entry) == content; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
 
     /// <summary>一覧に出すための書き出し。大きな本文でも先頭だけを読む。</summary>
     public static string ReadPreview(NoteHistoryEntry entry)

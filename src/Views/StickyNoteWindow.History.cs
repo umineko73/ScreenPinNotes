@@ -93,7 +93,11 @@ public partial class StickyNoteWindow
                 try
                 {
                     foreach (var entry in History.Entries())
-                        item.Items.Add(BuildHistoryEntryItem(entry));
+                    {
+                        // 1つ読めなくても（ほかのアプリがつかんでいるなど）、残りは選べるようにする。
+                        try { item.Items.Add(BuildHistoryEntryItem(entry)); }
+                        catch (Exception ex) { ErrorReporter.ReportNonFatal("Preview note history", ex); }
+                    }
                 }
                 catch (Exception ex) { ErrorReporter.ReportNonFatal("List note history", ex); }
             }

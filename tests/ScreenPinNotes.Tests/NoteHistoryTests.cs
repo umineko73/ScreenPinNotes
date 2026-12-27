@@ -172,6 +172,22 @@ public class NoteHistoryTests
         Assert.Equal(whileEditing ? "half done" : "v3", note.Content);
     }
 
+    // 同期ソフトなどが1つをつかんでいても、残りは選べ、新しい分も残る。
+    [WpfFact]
+    public void AnUnreadableCopy_DoesNotHideOrStopTheOthers()
+    {
+        using var note = new OpenNote("v0", count: 3);
+        note.Edit("v1");
+        note.Edit("v2");
+        var latest = new NoteHistory(note.Folder).Entries()[0].Path;
+        using (File.Open(latest, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.EndsWith("v0", ((TextBlock)Assert.Single(note.OpenHistoryMenu()).Header).Text);
+            note.Edit("v3");
+        }
+        Assert.Equal(["v2", "v1", "v0"], note.Kept);
+    }
+
     [WpfFact]
     public void Menu_IsUnavailableWithoutHistoryOrWhenLocked()
     {
