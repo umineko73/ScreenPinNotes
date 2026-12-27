@@ -5245,6 +5245,61 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
+    // 畳むと右端のボタンが押した場所へ寄ってくる。すぐもう一度押して開けるよう、いったん消して待つ。
+    [WpfTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TitleBarButtons_WaitAgainAfterFoldingFromTheTitleBar(bool animated)
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var settings = new AppSettings { EnableFoldAnimation = animated };
+        settings.Timings.HoverButtonDelayMs = 300;
+        var note = new StickyNote { Title = "予定", Content = "本文" };
+        var window = new StickyNoteWindow(new StickyNoteViewModel(note, settings), new StorageService(temp.Path));
+        try
+        {
+            bool Ready() => HoverReady(window, "_titleBarButtonsReady");
+            window.Show();
+            window.UpdateLayout();
+            InvokePrivate(window, "TitleBar_MouseEnter", window, null);
+            ReminderSoundTests.PumpUntil(Ready, TimeSpan.FromSeconds(5));
+            Assert.True(Ready());
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            InvokePrivate(window, "ToggleFoldFromTitleBar");
+            Assert.True(note.IsFolded);
+            Assert.False(Ready());
+            ReminderSoundTests.PumpUntil(Ready, TimeSpan.FromSeconds(5));
+            Assert.True(Ready());
+            Assert.True(watch.ElapsedMilliseconds >= 250, $"{watch.ElapsedMilliseconds}ms");
+
+            InvokePrivate(window, "ToggleFoldFromTitleBar"); // 開くときは消さない
+            Assert.False(note.IsFolded);
+            Assert.True(Ready());
+        }
+        finally { window.Close(); }
+    }
+
+    // 続けて押した回数は3、4と増える。畳んだ直後のダブルクリックは、4回目でだけ開く。
+    [WpfFact]
+    public void DoubleClickSetting_TogglesOncePerTwoClicks()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var window = new StickyNoteWindow(
+            new StickyNoteViewModel(new StickyNote(), new AppSettings { DoubleClickToToggleView = true }),
+            new StorageService(temp.Path));
+        try
+        {
+            var method = typeof(StickyNoteWindow).GetMethod("ShouldToggleViewOnMouseDown",
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Assert.Equal([false, true, false, true],
+                Enumerable.Range(1, 4).Select(count => (bool)method.Invoke(window, [count])!));
+        }
+        finally { window.Close(); }
+    }
+
     private static bool HoverReady(StickyNoteWindow window, string field = "_hoverButtonsReady")
         => (bool)typeof(StickyNoteWindow).GetField(field,
             BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;

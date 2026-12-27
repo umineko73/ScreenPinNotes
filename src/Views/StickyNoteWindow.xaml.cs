@@ -628,6 +628,7 @@ public partial class StickyNoteWindow : Window
 
     private void Window_LocationChanged(object? sender, EventArgs e)
     {
+        if (_isFoldAnimationRunning) return; // 途中の場所は保存しない。影と道具は動き終わりに合わせ直す
         if (EditToolbarPopup?.IsOpen == true)
             UpdateEditToolbarPlacement();
         if (FormatToolbarPopup?.IsOpen == true)
