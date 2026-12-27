@@ -314,7 +314,9 @@ public static class MarkdownRenderer
                 : first.Ordered
                     ? TextMarkerStyle.Decimal
                     : (depth % 3) switch { 0 => TextMarkerStyle.Disc, 1 => TextMarkerStyle.Circle, _ => TextMarkerStyle.Square },
-            Margin = new Thickness(18, 0, 0, 0),
+            // 左の余白は「・」や番号を描く場所。チェックボックスは本文の中に置くので要らず、
+            // 本文の左端にそろえる。入れ子のときは、親の項目より下げるために残す。
+            Margin = new Thickness(first.TaskState.HasValue && depth == 0 ? 0 : 18, 0, 0, 0),
             Padding = new Thickness(0),
         };
         if (first.Ordered)
