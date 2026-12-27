@@ -67,4 +67,17 @@ public static class UiIcons
     public const string ArrowDown = "\uE74B";
     public const string Ringer = "";      // reminders
     public const string More = "\uE712";
+    public const string SelectAll = "\uE8B3";
+    public const string OpenInNew = "\uE8A7";
+    public const string Rename = "\uE8AC";
+    public const string Layers = "\uE81E";
+    public const string Opacity = "\uE793";
+    /// <summary>上に帯のあるウィンドウ。タイトルバーの表示。</summary>
+    public const string TitleBar = "\uE737";
+    public const string Duplicate = "\uF5ED";
+    public const string Table = "\uE80A";
+    public const string FitPage = "\uE9A6";
+    public const string ImageSize = "\uE799";
+    public const string TextFormat = "\uE8D2";
+    public const string OpenWith = "\uE7AC";
 }

@@ -101,7 +101,7 @@ Icon and color palettes appear in front of notes. Click the same editing toolbar
 | Image | The body menu gains image actions at the top (image size, fit the note to this image, detach or delete it). Everything else in the menu stays available |
 | Shared by title and body | Hide title bar, opacity, reminders, edit lock, duplicate, hide, delete |
 
-Use the mini toolbar for colors, fonts, and icons. Unavailable actions are disabled or hidden.
+Use the mini toolbar for colors, fonts, and icons. Items you cannot use at the moment are not shown (for example, **Copy** with no text selected, or **Delete** while the note is locked).
 
 **Duplicate note** creates a copy with the same body, appearance, and pasted images, slightly offset from the original. Reminders are not copied. **Hide** keeps the note; **Delete** removes it. After deleting, **Undo** appears at the bottom of the screen for 8 seconds and restores the note with its position, content, and images. Deleted notes stay in the `trash` folder of the storage folder for 7 days. Edit lock restricts body/title editing and deletion, while appearance, position, and checklist completion remain adjustable.
 

@@ -74,6 +74,17 @@
         </Setter>
     </Style>
 
+    <!-- 付箋の右クリックメニュー用。その場で使えない項目は場所ごと出さない。
+         Visibility は「画像の上だけ」などの条件がコード側で使うので、大きさで消す。 -->
+    <Style x:Key="NoteContextMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource NoteMenuItemStyle}">
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="MaxHeight" Value="0"/>
+                <Setter Property="MaxWidth" Value="0"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="NoteMenuSeparatorStyle" TargetType="Separator">
         <Setter Property="Template">
             <Setter.Value>

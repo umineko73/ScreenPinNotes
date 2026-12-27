@@ -51,7 +51,7 @@ public partial class StickyNoteWindow
 
     private void ConfigureContextMenuTheme(ContextMenu menu)
     {
-        menu.Resources[typeof(MenuItem)] = FindResource("NoteMenuItemStyle");
+        menu.Resources[typeof(MenuItem)] = FindResource("NoteContextMenuItemStyle");
         // メニューの中の区切り線は、型ではなくこのキーのスタイルを使う。
         menu.Resources[MenuItem.SeparatorStyleKey] = FindResource("NoteMenuSeparatorStyle");
         void UpdateTheme()
@@ -73,22 +73,66 @@ public partial class StickyNoteWindow
         menu.Opened += (_, _) => UpdateTheme();
     }
 
+    /// <summary>トレイメニューと同じ大きさの線のアイコン。</summary>
+    private static TextBlock MenuIcon(string glyph)
+        => new() { Text = glyph, FontFamily = UiIcons.Font, FontSize = 14 };
+
+    /// <summary>外部ファイルの付箋は、ファイルを残して付箋だけを外す。ごみ箱の絵は出さない。</summary>
+    private void UpdateDeleteItem(MenuItem item)
+    {
+        var external = ViewModel.Model.IsExternalContent;
+        item.Header = LocalizationService.T(external ? "UnlinkExternalNote" : "Delete");
+        ((TextBlock)item.Icon).Text = external ? UiIcons.Cancel : UiIcons.Delete;
+        item.IsEnabled = !ViewModel.IsReadOnly || external;
+    }
+
+    /// <summary>
+    /// 使えない項目はスタイル（NoteContextMenuItemStyle）が隠す。残った区切り線が端に出たり
+    /// 2本続いたりしないように、開いたときと、開いている間に使えるかどうかが変わったときに整える。
+    /// </summary>
+    private static void KeepSeparatorsTidy(ContextMenu menu)
+    {
+        menu.Opened += (_, _) => TidySeparators(menu);
+        foreach (var item in menu.Items.OfType<MenuItem>())
+            item.IsEnabledChanged += (_, _) => { if (menu.IsOpen) TidySeparators(menu); };
+    }
+
+    private static void TidySeparators(ItemsControl menu)
+    {
+        var anyAbove = false;
+        Separator? pending = null;
+        foreach (var child in menu.Items.OfType<FrameworkElement>())
+        {
+            if (child is Separator separator)
+            {
+                separator.Visibility = Visibility.Collapsed;
+                if (anyAbove) pending = separator;
+            }
+            else if (child.Visibility == Visibility.Visible && child.IsEnabled)
+            {
+                if (pending != null) pending.Visibility = Visibility.Visible;
+                pending = null;
+                anyAbove = true;
+            }
+        }
+    }
+
     private ContextMenu BuildContentContextMenu()
     {
-        _openLinkItem    = new MenuItem { Header = LocalizationService.T("OpenLink"), Visibility = Visibility.Collapsed };
-        _copyLinkItem    = new MenuItem { Header = LocalizationService.T("CopyLink"), Visibility = Visibility.Collapsed };
+        _openLinkItem    = new MenuItem { Header = LocalizationService.T("OpenLink"), Icon = MenuIcon(UiIcons.OpenInNew), Visibility = Visibility.Collapsed };
+        _copyLinkItem    = new MenuItem { Header = LocalizationService.T("CopyLink"), Icon = MenuIcon(UiIcons.Link), Visibility = Visibility.Collapsed };
         _linkMenuSeparator = new Separator { Visibility = Visibility.Collapsed };
-        _convertLinkItem = new MenuItem { Header = LocalizationService.T("ConvertLink"), IsEnabled = false };
-        _pasteMarkdownLinkItem = new MenuItem { Header = LocalizationService.T("PasteMarkdownLink"), IsEnabled = false };
+        _convertLinkItem = new MenuItem { Header = LocalizationService.T("ConvertLink"), Icon = MenuIcon(UiIcons.Link), IsEnabled = false };
+        _pasteMarkdownLinkItem = new MenuItem { Header = LocalizationService.T("PasteMarkdownLink"), Icon = MenuIcon(UiIcons.Link), IsEnabled = false };
         _pasteExcelTableItem = BuildPasteExcelTableMenuItem();
-        _copyExcelTableItem = new MenuItem { Header = LocalizationService.T("CopyExcelTable"), IsEnabled = false };
-        _fitWindowToImagesItem = new MenuItem { Header = LocalizationService.T("FitWindowToImages"), IsEnabled = false };
-        var cutItem = new MenuItem { Header = LocalizationService.T("Cut"), Command = ApplicationCommands.Cut, CommandTarget = ContentBox };
-        var pasteItem = new MenuItem { Header = LocalizationService.T("Paste"), Command = ApplicationCommands.Paste, CommandTarget = ContentBox };
+        _copyExcelTableItem = new MenuItem { Header = LocalizationService.T("CopyExcelTable"), Icon = MenuIcon(UiIcons.Table), IsEnabled = false };
+        _fitWindowToImagesItem = new MenuItem { Header = LocalizationService.T("FitWindowToImages"), Icon = MenuIcon(UiIcons.FitPage), IsEnabled = false };
+        var cutItem = new MenuItem { Header = LocalizationService.T("Cut"), Icon = MenuIcon(UiIcons.Cut), Command = ApplicationCommands.Cut, CommandTarget = ContentBox };
+        var pasteItem = new MenuItem { Header = LocalizationService.T("Paste"), Icon = MenuIcon(UiIcons.Paste), Command = ApplicationCommands.Paste, CommandTarget = ContentBox };
         var readOnlyItem = BuildReadOnlyMenuItem();
         var externalItem = BuildExternalContentMenuItem();
         var reminderItem = BuildReminderMenuItem();
-        var deleteItem = new MenuItem { Header = LocalizationService.T("Delete") };
+        var deleteItem = new MenuItem { Header = LocalizationService.T("Delete"), Icon = MenuIcon(UiIcons.Delete) };
         _openLinkItem.Click    += OpenLink_Click;
         _copyLinkItem.Click    += CopyLink_Click;
         _convertLinkItem.Click += ConvertLink_Click;
@@ -111,9 +155,9 @@ public partial class StickyNoteWindow
         cm.Items.Add(_copyLinkItem);
         cm.Items.Add(_linkMenuSeparator);
         cm.Items.Add(cutItem);
-        cm.Items.Add(new MenuItem { Header = LocalizationService.T("Copy"), Command = ApplicationCommands.Copy, CommandTarget = ContentBox });
+        cm.Items.Add(new MenuItem { Header = LocalizationService.T("Copy"), Icon = MenuIcon(UiIcons.Copy), Command = ApplicationCommands.Copy, CommandTarget = ContentBox });
         cm.Items.Add(pasteItem);
-        cm.Items.Add(new MenuItem { Header = LocalizationService.T("SelectAll"), Command = ApplicationCommands.SelectAll, CommandTarget = ContentBox });
+        cm.Items.Add(new MenuItem { Header = LocalizationService.T("SelectAll"), Icon = MenuIcon(UiIcons.SelectAll), Command = ApplicationCommands.SelectAll, CommandTarget = ContentBox });
         cm.Items.Add(_pasteMarkdownLinkItem);
         cm.Items.Add(new Separator());
         cm.Items.Add(_pasteExcelTableItem);
@@ -144,7 +188,7 @@ public partial class StickyNoteWindow
         cm.Items.Add(readOnlyItem);
         cm.Items.Add(new Separator());
         cm.Items.Add(BuildDuplicateNoteMenuItem());
-        var hideItem = new MenuItem { Header = LocalizationService.T("HideNote") };
+        var hideItem = new MenuItem { Header = LocalizationService.T("HideNote"), Icon = MenuIcon(UiIcons.Hide) };
         hideItem.Click += (_, _) => _host?.HideNote(ViewModel.Model.Id);
         cm.Items.Add(hideItem);
         cm.Items.Add(deleteItem);
@@ -163,26 +207,24 @@ public partial class StickyNoteWindow
             externalItem.Visibility = ViewModel.Model.IsExternalContent ? Visibility.Visible : Visibility.Collapsed;
             if (externalItem.Tag is MenuItem externalTailModeItem)
                 externalTailModeItem.IsChecked = ViewModel.Model.ExternalTailMode;
-            deleteItem.Header = ViewModel.Model.IsExternalContent
-                ? LocalizationService.T("UnlinkExternalNote")
-                : LocalizationService.T("Delete");
-            deleteItem.IsEnabled = !ViewModel.IsReadOnly || ViewModel.Model.IsExternalContent;
+            UpdateDeleteItem(deleteItem);
         };
+        KeepSeparatorsTidy(cm);
         return cm;
     }
 
     private ContextMenu BuildBodyEditContextMenu()
     {
-        var pasteMarkdownLinkItem = new MenuItem { Header = LocalizationService.T("PasteMarkdownLink"), IsEnabled = false };
+        var pasteMarkdownLinkItem = new MenuItem { Header = LocalizationService.T("PasteMarkdownLink"), Icon = MenuIcon(UiIcons.Link), IsEnabled = false };
         var pasteExcelTableItem = BuildPasteExcelTableMenuItem();
-        var cutItem = new MenuItem { Header = LocalizationService.T("Cut"), Command = ApplicationCommands.Cut, CommandTarget = BodyEditBox };
-        var copyItem = new MenuItem { Header = LocalizationService.T("Copy"), Command = ApplicationCommands.Copy, CommandTarget = BodyEditBox };
-        var pasteItem = new MenuItem { Header = LocalizationService.T("Paste"), InputGestureText = "Ctrl+V" };
+        var cutItem = new MenuItem { Header = LocalizationService.T("Cut"), Icon = MenuIcon(UiIcons.Cut), Command = ApplicationCommands.Cut, CommandTarget = BodyEditBox };
+        var copyItem = new MenuItem { Header = LocalizationService.T("Copy"), Icon = MenuIcon(UiIcons.Copy), Command = ApplicationCommands.Copy, CommandTarget = BodyEditBox };
+        var pasteItem = new MenuItem { Header = LocalizationService.T("Paste"), Icon = MenuIcon(UiIcons.Paste), InputGestureText = "Ctrl+V" };
         var readOnlyItem = BuildReadOnlyMenuItem();
         var externalItem = BuildExternalContentMenuItem();
         var reminderItem = BuildReminderMenuItem();
-        var hideItem = new MenuItem { Header = LocalizationService.T("HideNote") };
-        var deleteItem = new MenuItem { Header = LocalizationService.T("Delete") };
+        var hideItem = new MenuItem { Header = LocalizationService.T("HideNote"), Icon = MenuIcon(UiIcons.Hide) };
+        var deleteItem = new MenuItem { Header = LocalizationService.T("Delete"), Icon = MenuIcon(UiIcons.Delete) };
 
         pasteItem.Click += (_, _) => PasteFromClipboard();
         pasteMarkdownLinkItem.Click += PasteMarkdownLink_Click;
@@ -190,7 +232,7 @@ public partial class StickyNoteWindow
         deleteItem.Click += Close_Click;
 
         MarkdownLinkEditor.Link? selectedLink = null;
-        var editLinkItem = new MenuItem { Header = LocalizationService.T("EditMarkdownLink") };
+        var editLinkItem = new MenuItem { Header = LocalizationService.T("EditMarkdownLink"), Icon = MenuIcon(UiIcons.Edit) };
         editLinkItem.Click += (_, _) =>
         {
             var link = selectedLink;
@@ -205,7 +247,7 @@ public partial class StickyNoteWindow
         cm.Items.Add(cutItem);
         cm.Items.Add(copyItem);
         cm.Items.Add(pasteItem);
-        cm.Items.Add(new MenuItem { Header = LocalizationService.T("SelectAll"), Command = ApplicationCommands.SelectAll, CommandTarget = BodyEditBox });
+        cm.Items.Add(new MenuItem { Header = LocalizationService.T("SelectAll"), Icon = MenuIcon(UiIcons.SelectAll), Command = ApplicationCommands.SelectAll, CommandTarget = BodyEditBox });
         cm.Items.Add(pasteMarkdownLinkItem);
         cm.Items.Add(editLinkItem);
         var formattingMenu = BuildMarkdownFormattingMenu();
@@ -250,11 +292,9 @@ public partial class StickyNoteWindow
             externalItem.Visibility = ViewModel.Model.IsExternalContent ? Visibility.Visible : Visibility.Collapsed;
             if (externalItem.Tag is MenuItem externalTailModeItem)
                 externalTailModeItem.IsChecked = ViewModel.Model.ExternalTailMode;
-            deleteItem.Header = ViewModel.Model.IsExternalContent
-                ? LocalizationService.T("UnlinkExternalNote")
-                : LocalizationService.T("Delete");
-            deleteItem.IsEnabled = !ViewModel.IsReadOnly || ViewModel.Model.IsExternalContent;
+            UpdateDeleteItem(deleteItem);
         };
+        KeepSeparatorsTidy(cm);
         return cm;
     }
 
@@ -292,18 +332,18 @@ public partial class StickyNoteWindow
     private ContextMenu BuildTitleContextMenu()
     {
         var editItem = BuildEditTitleMenuItem();
-        var cutItem = new MenuItem { Header = LocalizationService.T("Cut") };
-        var copyItem = new MenuItem { Header = LocalizationService.T("Copy") };
-        var pasteItem = new MenuItem { Header = LocalizationService.T("Paste") };
-        var selectAllItem = new MenuItem { Header = LocalizationService.T("SelectAll") };
+        var cutItem = new MenuItem { Header = LocalizationService.T("Cut"), Icon = MenuIcon(UiIcons.Cut) };
+        var copyItem = new MenuItem { Header = LocalizationService.T("Copy"), Icon = MenuIcon(UiIcons.Copy) };
+        var pasteItem = new MenuItem { Header = LocalizationService.T("Paste"), Icon = MenuIcon(UiIcons.Paste) };
+        var selectAllItem = new MenuItem { Header = LocalizationService.T("SelectAll"), Icon = MenuIcon(UiIcons.SelectAll) };
         var zOrderItem = BuildZOrderMenuItem();
         var opacityItem = BuildOpacityMenuItem();
         var readOnlyItem = BuildReadOnlyMenuItem();
         var externalItem = BuildExternalContentMenuItem();
         var reminderItem = BuildReminderMenuItem();
         var resetPositionSeparationItem = BuildResetPositionSeparationMenuItem();
-        var hideItem = new MenuItem { Header = LocalizationService.T("HideNote") };
-        var deleteItem = new MenuItem { Header = LocalizationService.T("Delete") };
+        var hideItem = new MenuItem { Header = LocalizationService.T("HideNote"), Icon = MenuIcon(UiIcons.Hide) };
+        var deleteItem = new MenuItem { Header = LocalizationService.T("Delete"), Icon = MenuIcon(UiIcons.Delete) };
         var editSeparator = new Separator();
 
         cutItem.Click += (_, _) => TitleEditBox.Cut();
@@ -369,12 +409,10 @@ public partial class StickyNoteWindow
             externalItem.Visibility = ViewModel.Model.IsExternalContent ? Visibility.Visible : Visibility.Collapsed;
             if (externalItem.Tag is MenuItem externalTailModeItem)
                 externalTailModeItem.IsChecked = ViewModel.Model.ExternalTailMode;
-            deleteItem.Header = ViewModel.Model.IsExternalContent
-                ? LocalizationService.T("UnlinkExternalNote")
-                : LocalizationService.T("Delete");
-            deleteItem.IsEnabled = !ViewModel.IsReadOnly || ViewModel.Model.IsExternalContent;
+            UpdateDeleteItem(deleteItem);
             UpdateOpacityMenuChecks(opacityItem);
         };
+        KeepSeparatorsTidy(cm);
         cm.Closed += (_, _) =>
         {
             _suppressViewMode = false;
@@ -390,14 +428,14 @@ public partial class StickyNoteWindow
 
     private MenuItem BuildDuplicateNoteMenuItem()
     {
-        var item = new MenuItem { Header = LocalizationService.T("DuplicateNote") };
+        var item = new MenuItem { Header = LocalizationService.T("DuplicateNote"), Icon = MenuIcon(UiIcons.Duplicate) };
         item.Click += (_, _) => _host?.DuplicateNote(this);
         return item;
     }
 
     private MenuItem BuildEditTitleMenuItem()
     {
-        var item = new MenuItem { Header = LocalizationService.T("EditTitle") };
+        var item = new MenuItem { Header = LocalizationService.T("EditTitle"), Icon = MenuIcon(UiIcons.Rename) };
         // 畳んだままタイトル編集に入ると、1行ぶんの高さにタイトルバーを
         // 出すことになって収まらない。先に開いてから編集へ移る。
         item.Click += (_, _) =>
@@ -412,9 +450,9 @@ public partial class StickyNoteWindow
 
     private MenuItem BuildZOrderMenuItem()
     {
-        var item = new MenuItem { Header = LocalizationService.T("ZOrder") };
-        var bringToFrontItem = new MenuItem { Header = LocalizationService.T("BringToFront") };
-        var sendToBackItem = new MenuItem { Header = LocalizationService.T("SendToBack") };
+        var item = new MenuItem { Header = LocalizationService.T("ZOrder"), Icon = MenuIcon(UiIcons.Layers) };
+        var bringToFrontItem = new MenuItem { Header = LocalizationService.T("BringToFront"), Icon = MenuIcon(UiIcons.ArrowUp) };
+        var sendToBackItem = new MenuItem { Header = LocalizationService.T("SendToBack"), Icon = MenuIcon(UiIcons.ArrowDown) };
         bringToFrontItem.Click += (_, _) => _host?.MoveNoteLayers(new HashSet<string> { ViewModel.Model.Id }, LayerMove.Top);
         sendToBackItem.Click += (_, _) => _host?.MoveNoteLayers(new HashSet<string> { ViewModel.Model.Id }, LayerMove.Bottom);
         item.Items.Add(bringToFrontItem);
@@ -427,7 +465,7 @@ public partial class StickyNoteWindow
     {
         var item = new MenuItem
         {
-            Header = LocalizationService.T("ResetPositionSeparation"),
+            Header = LocalizationService.T("ResetPositionSeparation"), Icon = MenuIcon(UiIcons.Link),
             ToolTip = LocalizationService.T("ResetPositionSeparationTooltip"),
         };
         item.Click += (_, _) => ResetPositionSeparation();
@@ -438,7 +476,7 @@ public partial class StickyNoteWindow
     {
         var item = new MenuItem
         {
-            Header = LocalizationService.T("HideTitleBar"),
+            Header = LocalizationService.T("HideTitleBar"), Icon = MenuIcon(UiIcons.TitleBar),
             IsCheckable = true,
             IsChecked = ViewModel.IsTitleBarHidden,
         };
@@ -478,7 +516,7 @@ public partial class StickyNoteWindow
     {
         var item = new MenuItem
         {
-            Header = LocalizationService.T("EditLock"),
+            Header = LocalizationService.T("EditLock"), Icon = MenuIcon(UiIcons.Lock),
             IsCheckable = true,
             IsChecked = ViewModel.IsReadOnly,
         };
@@ -500,15 +538,15 @@ public partial class StickyNoteWindow
 
     private MenuItem BuildExternalContentMenuItem()
     {
-        var item = new MenuItem { Header = LocalizationService.T("ExternalFile") };
+        var item = new MenuItem { Header = LocalizationService.T("ExternalFile"), Icon = MenuIcon(UiIcons.OpenFile) };
         item.Items.Add(new MenuItem
         {
-            Header = LocalizationService.T("OpenExternalFile"),
+            Header = LocalizationService.T("OpenExternalFile"), Icon = MenuIcon(UiIcons.OpenFile),
             Command = new RelayCommand(_ => OpenExternalFile()),
         });
         item.Items.Add(new MenuItem
         {
-            Header = LocalizationService.T("OpenExternalFolder"),
+            Header = LocalizationService.T("OpenExternalFolder"), Icon = MenuIcon(UiIcons.Folder),
             Command = new RelayCommand(_ => OpenExternalFolder()),
         });
         item.Items.Add(new Separator());
@@ -535,7 +573,7 @@ public partial class StickyNoteWindow
 
     private MenuItem BuildReminderMenuItem()
     {
-        var item = new MenuItem { Header = LocalizationService.T("ReminderMenu") };
+        var item = new MenuItem { Header = LocalizationService.T("ReminderMenu"), Icon = MenuIcon(UiIcons.Ringer) };
         item.Click += (_, _) => ShowReminderDialog();
         return item;
     }
@@ -557,7 +595,7 @@ public partial class StickyNoteWindow
     {
         var opacityItem = new MenuItem
         {
-            Header = LocalizationService.T("Opacity"),
+            Header = LocalizationService.T("Opacity"), Icon = MenuIcon(UiIcons.Opacity),
             ToolTip = LocalizationService.T("OpacityTooltip"),
         };
         for (var percent = 10; percent <= 100; percent += 10)
@@ -744,7 +782,7 @@ public partial class StickyNoteWindow
 
     private MenuItem BuildPasteExcelTableMenuItem()
     {
-        var pasteItem = new MenuItem { Header = LocalizationService.T("PasteExcelTable"), IsEnabled = false };
+        var pasteItem = new MenuItem { Header = LocalizationService.T("PasteExcelTable"), Icon = MenuIcon(UiIcons.Table), IsEnabled = false };
         var withHeaderItem = new MenuItem { Header = LocalizationService.T("PasteExcelTableWithHeader") };
         var withoutHeaderItem = new MenuItem { Header = LocalizationService.T("PasteExcelTableWithoutHeader") };
         withHeaderItem.Click += PasteExcelTable_Click;

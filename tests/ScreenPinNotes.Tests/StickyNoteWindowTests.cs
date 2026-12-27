@@ -957,6 +957,92 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
+    // その場で使えない項目は場所ごと出さず、残った区切り線も端に出たり続いたりしない。
+    // 並び順は変えない。使えるようになったら、同じ場所に出る。
+    [WpfTheory]
+    [InlineData("TitleText", false, false)]
+    [InlineData("ContentBox", false, false)]
+    [InlineData("ContentBox", true, false)]
+    [InlineData("ContentBox", false, true)]
+    [InlineData("BodyEditBox", false, false)]
+    public void NoteMenus_ShowOnlyUsableItemsWithTidySeparators(string owner, bool locked, bool external)
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        Directory.CreateDirectory(temp.Path);
+        var note = new StickyNote { Content = "body", IsReadOnly = locked || external };
+        if (external)
+        {
+            note.ExternalContentPath = System.IO.Path.Combine(temp.Path, "x.md");
+            File.WriteAllText(note.ExternalContentPath, "external");
+        }
+        var window = new StickyNoteWindow(new StickyNoteViewModel(note, new AppSettings()), new StorageService(temp.Path));
+        var target = (FrameworkElement)window.FindName(owner);
+        var menu = target.ContextMenu;
+        var order = menu.Items.Cast<object>().ToArray();
+        try
+        {
+            window.Show();
+            if (owner == "BodyEditBox") InvokePrivate(window, "EnterEditMode");
+            if (owner == "ContentBox")
+                InvokePrivate(window, "ContentBox_ContextMenuOpening", target, ContextMenuArgs(target, fromKeyboard: true));
+            menu.PlacementTarget = target;
+            menu.IsOpen = true;
+            menu.UpdateLayout();
+
+            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Visibility == Visibility.Visible))
+                Assert.True(item.IsEnabled == item.ActualHeight > 0, $"{item.Header}: {item.IsEnabled} {item.ActualHeight}");
+            var shown = menu.Items.OfType<FrameworkElement>().Where(i => i.ActualHeight > 0).ToArray();
+            Assert.IsNotType<Separator>(shown[0]);
+            Assert.IsNotType<Separator>(shown[^1]);
+            for (var i = 1; i < shown.Length; i++)
+                Assert.False(shown[i] is Separator && shown[i - 1] is Separator);
+
+            var delete = (MenuItem)menu.Items[^1];
+            Assert.Equal(locked, delete.ActualHeight == 0);
+            Assert.Equal(external ? UiIcons.Cancel : UiIcons.Delete, ((TextBlock)delete.Icon).Text);
+            Assert.Equal(order, menu.Items.Cast<object>());
+        }
+        finally
+        {
+            menu.IsOpen = false;
+            window.Close();
+        }
+    }
+
+    // 開いている間に使えるようになった項目は、その場に出て、前後の区切り線も戻る。
+    [WpfFact]
+    public void NoteMenus_FollowItemsThatBecomeUsableWhileOpen()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote { Content = "body" }, new AppSettings()), new StorageService(temp.Path));
+        var target = (FrameworkElement)window.FindName("BodyEditBox");
+        var menu = target.ContextMenu;
+        try
+        {
+            window.Show();
+            InvokePrivate(window, "EnterEditMode");
+            menu.PlacementTarget = target;
+            menu.IsOpen = true;
+            var table = FindMenuItem(menu, LocalizationService.T("PasteExcelTable"));
+            var above = (Separator)menu.Items[menu.Items.IndexOf(table) - 1];
+            table.IsEnabled = false;
+            menu.UpdateLayout();
+            Assert.Equal(0, table.ActualHeight);
+            Assert.Equal(Visibility.Collapsed, above.Visibility); // 下の1本だけが残る
+            table.IsEnabled = true;
+            menu.UpdateLayout();
+            Assert.True(table.ActualHeight > 0);
+            Assert.Equal(Visibility.Visible, above.Visibility);
+        }
+        finally
+        {
+            menu.IsOpen = false;
+            window.Close();
+        }
+    }
+
     // リストの行で Tab を押すと行ごと字下げされ、Ctrl+Z 1回で戻る。
     // ふつうの行では、これまでどおりタブ文字が入る。
     [WpfFact]
