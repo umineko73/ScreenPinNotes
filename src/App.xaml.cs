@@ -1188,7 +1188,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
             Width = layout.DefaultNoteWidth,
             Height = layout.DefaultNoteHeight,
             Title = Path.GetFileName(fullPath),
-            Icon = "🔗",
+            Icon = StickyNote.ExternalIcon,
             IsReadOnly = true,
             ExternalContentPath = fullPath,
             ExternalTailMode = isLogFile,
