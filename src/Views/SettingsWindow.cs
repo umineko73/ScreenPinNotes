@@ -851,6 +851,8 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(Card("SettingsHoverButtonDelay", "SettingsHoverButtonDelayHint", hoverDelay));
 
         panel.Children.Add(BuildFileWarningsCard());
+        panel.Children.Add(Card("SettingsExplorerMenu", "SettingsExplorerMenuHint",
+            Switch("SettingsExplorerMenu", () => _app.IsExplorerMenuRegistered, _app.SetExplorerMenu)));
         panel.Children.Add(Card("SettingsExternalFiles", null, null, SubRows(
             SubRow(LocalizationService.T("SettingsExternalFileMinRefreshInterval"), NumberBox(
                 () => _settings.ExternalFile.MinRefreshIntervalMs,

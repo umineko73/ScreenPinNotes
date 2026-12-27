@@ -801,6 +801,9 @@
   <data name="SettingsIconColor" xml:space="preserve"><value>アイコンの色</value></data>
   <data name="SettingsEditing" xml:space="preserve"><value>編集</value></data>
   <data name="SettingsWrapLinesWhileEditing" xml:space="preserve"><value>長い行を付箋の幅で折り返す（オフなら横にスクロール）</value></data>
+  <data name="ExplorerMenuOpen" xml:space="preserve"><value>ScreenPinNotesで開く</value></data>
+  <data name="SettingsExplorerMenu" xml:space="preserve"><value>エクスプローラーの右クリックに「ScreenPinNotesで開く」を出す</value></data>
+  <data name="SettingsExplorerMenuHint" xml:space="preserve"><value>.md・.markdown・.txt・.log が対象です。Windows 11 では「その他のオプションを確認」の中に出ます。アプリを削除するときは、先にオフにしてください。</value></data>
   <data name="SettingsMarkdown" xml:space="preserve"><value>Markdown</value></data>
   <data name="SettingsJoinMarkdownLines" xml:space="preserve"><value>続けて書いた行を1つの段落として折り返す</value></data>
   <data name="SettingsMonochromeIcons" xml:space="preserve"><value>モノクロで表示</value></data>

@@ -189,6 +189,7 @@ The app must be running in the tray. Missed reminders are delivered once on rest
 | Hidden notes | Restore individually hidden notes; Show all does not restore them |
 | Settings | New-note defaults, theme, language, note appearance, startup (including starting with notes hidden in the tray), taskbar/tray behavior, external file refresh/tail behavior, and storage |
 | Open external file as note | Display `.md` / `.txt` / `.log` read-only and follow file changes (minimum refresh interval and periodic check interval configurable in Settings; the periodic check also catches changes on network shares that send no change notifications) |
+| Open from File Explorer | Turn on **Show "Open with ScreenPinNotes" in the File Explorer menu** under **Settings > Behavior** (off by default) to open `.md` / `.markdown` / `.txt` / `.log` files as external notes from their right-click menu. If a note for the file already exists, it is brought to the front. On Windows 11 the item is under **Show more options**. Turn it off before deleting the app |
 | New note from clipboard | Create a note from the clipboard's text, image, or copied image files (images are copied into the note) |
 
 ![The settings window](settings-en.png)

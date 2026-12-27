@@ -801,6 +801,9 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="SettingsIconColor" xml:space="preserve"><value>Icon color</value></data>
   <data name="SettingsEditing" xml:space="preserve"><value>Editing</value></data>
   <data name="SettingsWrapLinesWhileEditing" xml:space="preserve"><value>Wrap long lines to the note width (off: scroll sideways)</value></data>
+  <data name="ExplorerMenuOpen" xml:space="preserve"><value>Open with ScreenPinNotes</value></data>
+  <data name="SettingsExplorerMenu" xml:space="preserve"><value>Show "Open with ScreenPinNotes" in the File Explorer menu</value></data>
+  <data name="SettingsExplorerMenuHint" xml:space="preserve"><value>For .md, .markdown, .txt and .log files. On Windows 11 it is under "Show more options". Turn it off before deleting the app.</value></data>
   <data name="SettingsMarkdown" xml:space="preserve"><value>Markdown</value></data>
   <data name="SettingsJoinMarkdownLines" xml:space="preserve"><value>Join consecutive lines into one paragraph</value></data>
   <data name="SettingsMonochromeIcons" xml:space="preserve"><value>Show in monochrome</value></data>
