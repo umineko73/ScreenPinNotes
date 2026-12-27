@@ -298,6 +298,8 @@ public sealed class NoteAppearance
 
         var hex = string.Equals(setting, AppSettings.NoteBorderGray, StringComparison.OrdinalIgnoreCase)
             ? AppSettings.DefaultNoteBorderHex
+            : string.Equals(setting, AppSettings.NoteBorderBlend, StringComparison.OrdinalIgnoreCase)
+            ? AppSettings.BlendNoteBorderHex
             : setting;
         try
         {

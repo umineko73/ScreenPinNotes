@@ -654,6 +654,7 @@ public sealed class SettingsWindow : Window
                 (LocalizationService.T("SettingsNoteBorderNone"), AppSettings.NoteBorderNone),
                 (LocalizationService.T("SettingsNoteBorderGray"), AppSettings.NoteBorderGray),
                 (LocalizationService.T("SettingsNoteBorderNoteColor"), AppSettings.NoteBorderNoteColor),
+                (LocalizationService.T("SettingsNoteBorderBlend"), AppSettings.NoteBorderBlend),
             ],
             () => _settings.NoteBorderColor, v => _settings.NoteBorderColor = v, unknownLast: true)));
 

@@ -70,7 +70,8 @@ public sealed class AppSettings
     public const string ImageSpineHidden = "Hidden";
     /// <summary>
     /// 付箋の外枠の色。<see cref="NoteBorderNone"/> / <see cref="NoteBorderGray"/> /
-    /// <see cref="NoteBorderNoteColor"/>、または "#RRGGBB" 形式の色。
+    /// <see cref="NoteBorderNoteColor"/> /
+    /// <see cref="NoteBorderBlend"/>、または "#RRGGBB" 形式の色。
     /// </summary>
     public string NoteBorderColor { get; set; } = NoteBorderNone;
 
@@ -103,9 +104,12 @@ public sealed class AppSettings
     public const string NoteBorderNone = "None";
     public const string NoteBorderGray = "Gray";
     public const string NoteBorderNoteColor = "NoteColor";
+    public const string NoteBorderBlend = "Blend";
 
     /// <summary>既定の外枠の色。設定が「グレー」のときに使う。</summary>
     public const string DefaultNoteBorderHex = "#9A9A9A";
+    /// <summary>「なじむ色」の枠。半透明の薄い黒。枠は地の色の外側に描かれるので、後ろの壁紙や窓が透ける。</summary>
+    public const string BlendNoteBorderHex = "#28000000";
     public bool DoubleClickToToggleView { get; set; } = true;
     /// <summary>各付箋のウィンドウをタスクバーにも表示するかどうか。</summary>
     public bool ShowNotesInTaskbar { get; set; }
@@ -193,7 +197,7 @@ public sealed class AppSettings
     public static string NormalizeNoteBorderColor(string? value)
     {
         var text = (value ?? "").Trim();
-        foreach (var known in new[] { NoteBorderNone, NoteBorderGray, NoteBorderNoteColor })
+        foreach (var known in new[] { NoteBorderNone, NoteBorderGray, NoteBorderNoteColor, NoteBorderBlend })
             if (string.Equals(text, known, StringComparison.OrdinalIgnoreCase))
                 return known;
         return IsHexColor(text) ? text.ToUpperInvariant() : NoteBorderGray;

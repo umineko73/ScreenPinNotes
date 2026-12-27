@@ -796,6 +796,7 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="SettingsNoteBorderNone" xml:space="preserve"><value>None</value></data>
   <data name="SettingsNoteBorderGray" xml:space="preserve"><value>Gray</value></data>
   <data name="SettingsNoteBorderNoteColor" xml:space="preserve"><value>Note color</value></data>
+  <data name="SettingsNoteBorderBlend" xml:space="preserve"><value>Blend</value></data>
   <data name="SettingsIconColor" xml:space="preserve"><value>Icon color</value></data>
   <data name="SettingsMarkdown" xml:space="preserve"><value>Markdown</value></data>
   <data name="SettingsJoinMarkdownLines" xml:space="preserve"><value>Join consecutive lines into one paragraph</value></data>

@@ -105,6 +105,7 @@ public class LocalizationServiceTests
     [InlineData("SettingsNoteBorderNone", "None", "なし")]
     [InlineData("SettingsNoteBorderGray", "Gray", "グレー")]
     [InlineData("SettingsNoteBorderNoteColor", "Note color", "付箋の色")]
+    [InlineData("SettingsNoteBorderBlend", "Blend", "なじむ色")]
     [InlineData("SettingsIconColor", "Icon color", "アイコンの色")]
     [InlineData("SettingsMonochromeIcons", "Show in monochrome", "モノクロで表示")]
     public void TitleBarSpineStringsAreInTheCatalog(string key, string english, string japanese)
