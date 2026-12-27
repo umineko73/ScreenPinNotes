@@ -491,6 +491,17 @@ public partial class StickyNoteWindow : Window
         UpdateIconImage();      // アイコンの色（カラー/モノクロ）の設定を反映する
         RefreshCornerClips();   // 角の丸みの設定を反映する
         ConfigureTaskbarPreview();
+        ApplyEditorWrapping();
+    }
+
+    /// <summary>編集欄の折り返しの設定を反映する。編集している最中に切り替えてもよい。</summary>
+    private void ApplyEditorWrapping()
+    {
+        var wrap = Settings.WrapLinesWhileEditing;
+        BodyEditBox.TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        // Auto のままだと、折り返していても幅の端数で横のバーが出ることがある。
+        BodyEditBox.HorizontalScrollBarVisibility = wrap ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        QueueEndOfTextShadeUpdate(); // 行数が変わるので、本文の終わりを測り直す
     }
 
     private void ApplyLocalizedText()

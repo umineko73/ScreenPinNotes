@@ -835,6 +835,8 @@ public sealed class SettingsWindow : Window
             s => s.ClipboardNoteHotkey, v => _settings.ClipboardNoteHotkey = v, _app.TrySetClipboardNoteHotkey,
             () => _app.ClipboardNoteHotkeyError, GlobalNoteHotkey.DefaultClipboardGesture));
 
+        panel.Children.Add(SwitchCard("SettingsEditing", "SettingsWrapLinesWhileEditing",
+            () => _settings.WrapLinesWhileEditing, v => _settings.WrapLinesWhileEditing = v));
         panel.Children.Add(Card("SettingsFolding", null, null, SubRows(
             SwitchRow("TrayTitlePreviewTooltip", () => _settings.ShowTitlePreviewTooltip, v => _settings.ShowTitlePreviewTooltip = v),
             SwitchRow("TrayFoldAnimation", () => _settings.EnableFoldAnimation, v => _settings.EnableFoldAnimation = v),

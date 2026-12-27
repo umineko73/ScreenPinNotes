@@ -799,6 +799,8 @@
   <data name="SettingsNoteBorderNoteColor" xml:space="preserve"><value>付箋の色</value></data>
   <data name="SettingsNoteBorderBlend" xml:space="preserve"><value>なじむ色</value></data>
   <data name="SettingsIconColor" xml:space="preserve"><value>アイコンの色</value></data>
+  <data name="SettingsEditing" xml:space="preserve"><value>編集</value></data>
+  <data name="SettingsWrapLinesWhileEditing" xml:space="preserve"><value>長い行を付箋の幅で折り返す（オフなら横にスクロール）</value></data>
   <data name="SettingsMarkdown" xml:space="preserve"><value>Markdown</value></data>
   <data name="SettingsJoinMarkdownLines" xml:space="preserve"><value>続けて書いた行を1つの段落として折り返す</value></data>
   <data name="SettingsMonochromeIcons" xml:space="preserve"><value>モノクロで表示</value></data>
