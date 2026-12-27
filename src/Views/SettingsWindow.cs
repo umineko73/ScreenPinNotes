@@ -837,6 +837,10 @@ public sealed class SettingsWindow : Window
 
         panel.Children.Add(SwitchCard("SettingsEditing", "SettingsWrapLinesWhileEditing",
             () => _settings.WrapLinesWhileEditing, v => _settings.WrapLinesWhileEditing = v));
+        var historyCount = NumberBox(() => _settings.NoteHistoryCount, v => _settings.NoteHistoryCount = v,
+            min: 0, max: AppSettings.MaxNoteHistoryCount);
+        historyCount.Name = "NoteHistoryCountBox";
+        panel.Children.Add(Card("SettingsNoteHistoryCount", "SettingsNoteHistoryCountHint", historyCount));
         panel.Children.Add(Card("SettingsFolding", null, null, SubRows(
             SwitchRow("TrayTitlePreviewTooltip", () => _settings.ShowTitlePreviewTooltip, v => _settings.ShowTitlePreviewTooltip = v),
             SwitchRow("TrayFoldAnimation", () => _settings.EnableFoldAnimation, v => _settings.EnableFoldAnimation = v),

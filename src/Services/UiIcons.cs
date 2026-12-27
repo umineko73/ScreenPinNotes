@@ -40,6 +40,8 @@ public static class UiIcons
     public const string ToEnd = "\uE896";
     public const string Move = "\uE7C2";
     public const string Undo = "\uE7A7";
+    /// <summary>巻き戻る時計。以前の内容。</summary>
+    public const string History = "\uE81C";
     public const string Redo = "\uE7A6";
     public const string Palette = "\uE790";
     /// <summary>笑顔。付箋のアイコンを選ぶボタン。</summary>

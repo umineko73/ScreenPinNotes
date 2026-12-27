@@ -195,6 +195,7 @@ public partial class StickyNoteWindow
         if (BodyEditBox.Visibility == Visibility.Visible && !TrySetNoteContent(BodyEditBox.Text))
             return;
         FlushPendingSave();
+        FinishEditHistory();
 
         _displayState.EndEditing(ViewModel.IsFolded);
         EditingBadge.Visibility = Visibility.Collapsed;
@@ -992,6 +993,7 @@ public partial class StickyNoteWindow
             return false;
         }
 
+        KeepHistoryBeforeChange(normalized);
         ViewModel.Content = normalized;
         RequestSave();
         return true;

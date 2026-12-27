@@ -222,6 +222,13 @@ Tail mode shows only the last lines of the file (line count configurable in Sett
 
 The body and title autosave during editing. By default, changes save about 0.8 seconds after typing pauses, or about every 5 seconds while typing continuously. Finishing editing also saves pending changes; `Esc` does not discard edits.
 
+If you edit a note by mistake, right-click it, choose **Restore earlier text**, and pick the text from before an edit by its date and time.
+
+- Each edit keeps one copy of the text from before it started. The newest three are kept per note; change the number under **Settings → Behavior → Earlier texts to keep per note** (0 to 10; 0 keeps none).
+- The current text is kept before restoring, so you can go back if you picked the wrong one.
+- Only the text is kept. Clicking a checkbox or resizing an image does not add a copy, and deleted image files do not come back.
+- The copies are Markdown files in the note's `history` folder, so you can also open them directly.
+
 Default location: `%AppData%\ScreenPinNotes`.
 
 ```text
@@ -231,7 +238,8 @@ ScreenPinNotes/
 └─ notes/<note-id>/
    ├─ meta.json     # Position, color, reminders, etc.
    ├─ content.md    # Body
-   └─ assets/       # Images
+   ├─ assets/       # Images
+   └─ history/      # Text from before each edit
 ```
 
 Use **Settings** to change storage or export/import zip backups. Imports add notes without overwriting existing ones. The default body limit is 1 MB.

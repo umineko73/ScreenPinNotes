@@ -91,6 +91,25 @@ public class NewNoteFactoryTests
         Assert.False(note.IsTitleBarHidden);
     }
 
+    // 🔗 は外部ファイルの付箋の目印。そこから増やしたふつうの付箋には写さない。
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // 以前の版で 🔗 を写してしまった付箋や、連動をやめた付箋から増やしたとき
+    public void WithAnExternalTemplate_TheIconComesFromTheDefaults(bool external)
+    {
+        var template = new StickyNote
+        {
+            ColorKey = "green", Icon = StickyNote.ExternalIcon, ExternalContentPath = external ? @"C:\a.md" : null,
+        };
+
+        var note = NewNoteFactory.Create(SettingsWithDefaults(), template, 0, 0, When);
+
+        Assert.Equal("\U0001F98A", note.Icon);
+        Assert.Equal("green", note.ColorKey);
+        Assert.False(note.IsExternalContent);
+        Assert.Equal("", NewNoteFactory.Create(new AppSettings(), template, 0, 0, When).Icon);
+    }
+
     // 既定値を触っていない環境では、これまでと同じ見た目のままにする。
     [Fact]
     public void UntouchedDefaults_MatchTheOriginalNoteAppearance()

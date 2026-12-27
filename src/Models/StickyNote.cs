@@ -19,6 +19,9 @@ namespace ScreenPinNotes.Models;
 
 public class StickyNote
 {
+    /// <summary>外部ファイルの付箋の目印。アイコンの一覧には出さない。</summary>
+    public const string ExternalIcon = "🔗";
+
     private static readonly string[] JapaneseDayNames = ["日", "月", "火", "水", "木", "金", "土"];
     private static readonly string[] EnglishDayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

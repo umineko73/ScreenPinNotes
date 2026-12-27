@@ -53,7 +53,8 @@ public static class NewNoteFactory
             note.ColorKey = template.ColorKey;
             note.CustomBackgroundColor = template.CustomBackgroundColor;
             note.CustomAccentColor = template.CustomAccentColor;
-            note.Icon = template.Icon;
+            // 🔗 は外部ファイルの目印なので、ふつうの付箋には写さず既定値のままにする。
+            if (template.Icon != StickyNote.ExternalIcon) note.Icon = template.Icon;
             note.FontFamily = template.FontFamily;
             note.FontSize = template.FontSize;
             note.TitleFontSize = template.TitleFontSize;
