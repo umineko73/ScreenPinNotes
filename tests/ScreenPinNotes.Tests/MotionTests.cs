@@ -321,6 +321,8 @@ public class MotionTests
         using var _ = new MotionScope(enabled);
         int undone = 0, closed = 0;
         var toast = UndoToast.Show("deleted", "Undo", () => undone++, dark: true);
+        // 見えるのは角の丸いカードだけ。周りの影の余白は透けている。
+        Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(toast.Background).Color);
         toast.Closed += (_, _) => closed++;
         toast.ActionButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         Assert.Equal(1, undone);

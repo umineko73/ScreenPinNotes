@@ -49,7 +49,6 @@ public sealed class UndoToast : Window
     {
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
-        Background = Brushes.Transparent;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         ShowActivated = false;
@@ -58,6 +57,9 @@ public sealed class UndoToast : Window
         FontFamily = new System.Windows.Media.FontFamily("Yu Gothic UI");
         FontSize = 13;
         ControlTheme.Apply(this, dark, dialog: true);
+        // 配色を当てると窓の地も塗られるので、そのあとで透かす。塗ったままだと、
+        // カードの周りの影の余白が四角く見える。
+        Background = Brushes.Transparent;
 
         var foreground = new WpfSolidBrush(UiPalette.For(dark).Text);
         var row = new StackPanel { Orientation = Orientation.Horizontal };
