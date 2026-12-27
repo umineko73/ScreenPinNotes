@@ -66,6 +66,61 @@ public static class Motion
         target.BeginAnimation(property, animation);
     }
 
+    // ─── 部品の出入り ────────────────────────────────────────────
+
+    /// <summary>出し入れの途中かどうかを見分ける印。向きを変えるたびに新しいものへ替える。</summary>
+    private sealed record Fade(bool Visible);
+
+    private static readonly DependencyProperty FadeProperty = DependencyProperty.RegisterAttached(
+        "Fade", typeof(Fade), typeof(Motion), new PropertyMetadata(null));
+
+    /// <summary>
+    /// 部品を短いフェードで出し入れする。出すときはすぐ押せて、消えかけのときは押せない。
+    /// 消し終わるまで Visibility は変えない（場所も空けたまま）。親が画面に出ていないとき、
+    /// 動きがオフのとき、<paramref name="animate"/> が false のときは、その場で切り替える。
+    /// </summary>
+    public static void SetVisible(UIElement element, bool visible, bool animate = true)
+    {
+        var current = (Fade?)element.GetValue(FadeProperty);
+        var was = current?.Visible ?? element.Visibility == Visibility.Visible;
+        if (!animate || !Enabled || VisualTreeHelper.GetParent(element) is not UIElement { IsVisible: true })
+        {
+            element.SetValue(FadeProperty, new Fade(visible));
+            FinishFade(element, visible);
+            return;
+        }
+        if (was == visible) return; // 同じ向きなら、途中の動きを続ける
+
+        var fade = new Fade(visible);
+        element.SetValue(FadeProperty, fade);
+        var full = (double)element.GetAnimationBaseValue(UIElement.OpacityProperty);
+        var from = element.Visibility == Visibility.Visible ? element.Opacity : 0;
+        element.IsHitTestVisible = visible;
+        if (visible) element.Visibility = Visibility.Visible;
+        Animate(element, UIElement.OpacityProperty, from, visible ? full : 0, Fast, () =>
+        {
+            if (ReferenceEquals(element.GetValue(FadeProperty), fade)) FinishFade(element, visible);
+        });
+    }
+
+    private static void FinishFade(UIElement element, bool visible)
+    {
+        element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        element.IsHitTestVisible = visible;
+        element.BeginAnimation(UIElement.OpacityProperty, null); // 元の不透明度（スタイルの値）へ戻す
+    }
+
+    /// <summary>
+    /// 右クリックメニューとツールチップの出入りを、この決まりに合わせる。WPF が自分で作る
+    /// ポップアップは、このキーのリソースから動きを決める。
+    /// </summary>
+    public static void ApplyToMenus(ResourceDictionary resources)
+    {
+        var animation = Enabled ? PopupAnimation.Fade : PopupAnimation.None;
+        resources[SystemParameters.MenuPopupAnimationKey] = animation;
+        resources[SystemParameters.ToolTipPopupAnimationKey] = animation;
+    }
+
     private static IEasingFunction CreateEase()
     {
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -116,9 +171,36 @@ public static class Motion
 /// <summary>メニューの出入りの動き。Windows の設定が変わると、開いたままの画面にも効く。</summary>
 public sealed class PopupMotionConverter : IValueConverter
 {
+    public static PopupMotionConverter Instance { get; } = new();
+
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         => Motion.Enabled ? PopupAnimation.Fade : PopupAnimation.None;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
+}
+
+/// <summary>
+/// 短いフェードで出入りするポップアップ。<see cref="Popup.Closed"/> は消え終わってから届くので、
+/// 後始末や入力先の戻しは、閉じ始めに届く <see cref="Dismissed"/> で行う（続けて打った文字を落とさない）。
+/// </summary>
+public sealed class FadingPopup : Popup
+{
+    public event EventHandler? Dismissed;
+
+    public FadingPopup()
+    {
+        AllowsTransparency = true;
+        SetBinding(PopupAnimationProperty, new System.Windows.Data.Binding
+        {
+            Path = new PropertyPath("(0)", typeof(SystemParameters).GetProperty(nameof(SystemParameters.ClientAreaAnimation))),
+            Converter = PopupMotionConverter.Instance,
+        });
+    }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == IsOpenProperty && e.NewValue is false) Dismissed?.Invoke(this, EventArgs.Empty);
+    }
 }

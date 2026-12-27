@@ -630,6 +630,7 @@
                     Click="DoneEditing_Click"/>
 
             <Popup x:Name="EditToolbarPopup"
+                   PopupAnimation="{Binding Path=(SystemParameters.ClientAreaAnimation), Converter={x:Static services:PopupMotionConverter.Instance}}"
                    Opened="EditToolbarPopup_Opened"
                    PlacementTarget="{Binding ElementName=RootBorder}"
                    Placement="Bottom"
@@ -701,6 +702,7 @@
             <!-- 本文の編集中に文字を選ぶと、選んだ文字のそばに出る書式ツールバー。
                  ボタンは .FormatToolbar.cs が作る（ツールチップを言語に合わせるため）。 -->
             <Popup x:Name="FormatToolbarPopup"
+                   PopupAnimation="{Binding Path=(SystemParameters.ClientAreaAnimation), Converter={x:Static services:PopupMotionConverter.Instance}}"
                    Opened="FormatToolbarPopup_Opened"
                    PlacementTarget="{Binding ElementName=BodyEditBox}"
                    Placement="Custom"
@@ -719,6 +721,7 @@
                  表示されている RootBorder を基準にする（畳んだ表示では
                  どちらの場合も RootBorder の下端＝見えている行の下端になる）。 -->
             <Popup x:Name="TitlePreviewPopup"
+                   PopupAnimation="{Binding Path=(SystemParameters.ClientAreaAnimation), Converter={x:Static services:PopupMotionConverter.Instance}}"
                    PlacementTarget="{Binding ElementName=RootBorder}"
                    Placement="Bottom"
                    HorizontalOffset="1"

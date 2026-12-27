@@ -143,6 +143,13 @@ public partial class App : System.Windows.Application, INoteWindowHost
             return;
         }
 
+        // メニューとツールチップの出入りも、Windows の「アニメーション効果」に合わせる。
+        Motion.ApplyToMenus(Resources);
+        SystemParameters.StaticPropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(SystemParameters.ClientAreaAnimation)) Motion.ApplyToMenus(Resources);
+        };
+
         // ログオフ・シャットダウン時にデバウンス待ちの変更を取りこぼさない。
         // ここで閉じられるウィンドウは「ユーザーが個別に閉じた」わけではないので、
         // 非表示への読み替え（HideNoteOnWindowClose）はしないよう先に印を付ける。

@@ -5584,7 +5584,7 @@ public class StickyNoteWindowTests
     {
         var field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(field);
-        return Assert.IsType<T>(field.GetValue(target));
+        return Assert.IsAssignableFrom<T>(field.GetValue(target));
     }
 
     private static object GetOnlyMarkdownImageContext(StickyNoteWindow window)

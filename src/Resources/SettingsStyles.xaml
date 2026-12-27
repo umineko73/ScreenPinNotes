@@ -60,7 +60,8 @@
                         </ToggleButton>
                         <ContentPresenter x:Name="SelectionContent" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" Margin="10,0,30,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
                         <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" Margin="5,2,30,2" BorderThickness="0" VerticalContentAlignment="Center" IsReadOnly="{TemplateBinding IsReadOnly}"/>
-                        <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+                        <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                               PopupAnimation="{Binding Path=(SystemParameters.ClientAreaAnimation), Converter={x:Static services:PopupMotionConverter.Instance}}">
                             <Border Background="{DynamicResource SettingsCard}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="{x:Static services:UiPalette.FlyoutRadius}" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Padding="4">
                                 <ScrollViewer CanContentScroll="True"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
                             </Border>

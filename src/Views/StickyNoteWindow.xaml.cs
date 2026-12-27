@@ -86,8 +86,8 @@ public partial class StickyNoteWindow : Window
     // コンストラクタ〜Loaded の初期値設定中は true。
     // その間の SizeChanged/LocationChanged はモデルへ書き戻さない。
     private bool       _isInitializing;
-    private Popup?     _colorPopup;
-    private Popup?     _fontPopup;
+    private FadingPopup? _colorPopup;
+    private FadingPopup? _fontPopup;
     private bool       _isDragging;
     private bool       _dragSeparatesFoldedPosition;
     private double     _dragOffsetX, _dragOffsetY;
@@ -132,7 +132,7 @@ public partial class StickyNoteWindow : Window
     private bool _hoverButtonsReady;   // 乗せてから待ち時間が過ぎ、ホバーボタンを出してよいか
     private readonly System.Windows.Threading.DispatcherTimer _titlePreviewTimer =
         new();
-    private Popup?     _iconPopup;
+    private FadingPopup? _iconPopup;
     private string?   _contextMenuLinkTarget;
     private MenuItem   _openLinkItem  = new();
     private MenuItem   _copyLinkItem  = new();
@@ -379,7 +379,7 @@ public partial class StickyNoteWindow : Window
         foreach (var popup in new[] { _colorPopup, _fontPopup, _iconPopup })
         {
             popup.Opened += Popup_Opened;
-            popup.Closed += Popup_Closed;
+            popup.Dismissed += Popup_Dismissed;
         }
         // Keep the picker open through the toolbar's mouse-down. Its Click handler
         // can then toggle the actual open state, without WPF dismissing it first.
@@ -437,7 +437,7 @@ public partial class StickyNoteWindow : Window
         }
     }
 
-    private void Popup_Closed(object? sender, EventArgs e)
+    private void Popup_Dismissed(object? sender, EventArgs e)
     {
         if (_watchingPickerInput && !new[] { _colorPopup, _fontPopup, _iconPopup }.Any(p => p?.IsOpen == true))
         {

@@ -656,12 +656,12 @@ public sealed class SettingsWindow : Window
         };
         card.SetResourceReference(WpfBorder.BackgroundProperty, "SettingsCard");
         card.SetResourceReference(WpfBorder.BorderBrushProperty, "SettingsBorder");
-        return new Popup
+        return new FadingPopup
         {
             Child = new WpfBorder { Padding = new Thickness(12), Child = card },
             PlacementTarget = anchor, Placement = PlacementMode.Bottom,
             HorizontalOffset = -12, VerticalOffset = -8,
-            AllowsTransparency = true, StaysOpen = false,
+            StaysOpen = false,
         };
     }
 

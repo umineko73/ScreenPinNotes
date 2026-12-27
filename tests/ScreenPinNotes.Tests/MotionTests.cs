@@ -167,6 +167,170 @@ public class MotionTests
         finally { window.Close(); }
     }
 
+    // 出すときはすぐ押せて、消えかけのときは押せない。終わったら元の不透明度に戻る。
+    [WpfFact]
+    public async Task SetVisible_FadesAndIgnoresClicksWhileLeaving()
+    {
+        using var _ = new MotionScope(true);
+        var button = new Button { Content = "x", Opacity = 0.5, Visibility = Visibility.Collapsed };
+        var window = new Window { Width = 200, Height = 120, ShowActivated = false, Content = new Grid { Children = { button } } };
+        try
+        {
+            window.Show();
+            Motion.SetVisible(button, true);
+            Assert.Equal(Visibility.Visible, button.Visibility);
+            Assert.True(button.IsHitTestVisible);
+            Assert.True(button.HasAnimatedProperties);
+            ReminderSoundTests.PumpUntil(() => !button.HasAnimatedProperties, TimeSpan.FromSeconds(5));
+            Assert.Equal(0.5, button.Opacity);
+
+            Motion.SetVisible(button, false);
+            Assert.Equal(Visibility.Visible, button.Visibility);
+            Assert.False(button.IsHitTestVisible);
+
+            // 消えかけで戻ってきたら、そのまま出し直す。前の「消し終わり」に消されない。
+            await Task.Delay(30);
+            Motion.SetVisible(button, true);
+            Assert.True(button.IsHitTestVisible);
+            await Task.Delay(400);
+            Assert.Equal(Visibility.Visible, button.Visibility);
+            Assert.Equal(0.5, button.Opacity);
+
+            Motion.SetVisible(button, false);
+            ReminderSoundTests.PumpUntil(() => button.Visibility == Visibility.Collapsed, TimeSpan.FromSeconds(5));
+            Assert.Equal(Visibility.Collapsed, button.Visibility);
+
+            Motion.Override = () => false;
+            Motion.SetVisible(button, true);
+            Assert.False(button.HasAnimatedProperties);
+            Assert.Equal(0.5, button.Opacity);
+            Motion.SetVisible(button, false);
+            Assert.Equal(Visibility.Collapsed, button.Visibility);
+        }
+        finally { window.Close(); }
+    }
+
+    // タイトルバーを隠した付箋のアイコンは、ボタンが出入りしている間も出たまま。
+    [WpfTheory]
+    [InlineData("🦊")]
+    [InlineData("")]
+    public async Task HoverButtons_FadeWhileTheIconStays(string icon)
+    {
+        WpfApplicationFixture.Ensure();
+        using var _ = new MotionScope(true);
+        using var note = new NoteScope(new StickyNote { IsTitleBarHidden = true, Icon = icon, Width = 320, Height = 200 });
+        var overlay = (Grid)note.Window.FindName("TitleBarOverlay");
+        var actions = (StackPanel)note.Window.FindName("TitleBarOverlayActions");
+        void Hover(bool on)
+        {
+            // 本物のマウスの代わりに、掴んでいる印でボタンを出す条件をそろえる。
+            note.Set("_hoverButtonsReady", on);
+            note.Set("_isDragging", on);
+            note.Call("UpdateTitleBarOverlayVisibility");
+        }
+        void IconStays()
+        {
+            if (icon.Length == 0) return;
+            Assert.Equal(Visibility.Visible, overlay.Visibility);
+            Assert.Equal(1.0, overlay.Opacity);
+            Assert.True(overlay.IsHitTestVisible);
+        }
+
+        Hover(true);
+        Assert.Equal(Visibility.Visible, overlay.Visibility);
+        Assert.True(actions.HasAnimatedProperties);
+        IconStays();
+        await Task.Delay(400);
+        Assert.Equal(1.0, actions.Opacity);
+        Assert.Equal(1.0, overlay.Opacity);
+
+        Hover(false);
+        Assert.False(actions.IsHitTestVisible);
+        Assert.Equal(icon.Length > 0, overlay.IsHitTestVisible);
+        IconStays();
+        await Task.Delay(400);
+        Assert.Equal(Visibility.Collapsed, actions.Visibility);
+        Assert.Equal(icon.Length > 0 ? Visibility.Visible : Visibility.Collapsed, overlay.Visibility);
+        IconStays();
+    }
+
+    // 閉じ始めた時点で後始末ができ、消えかけのうちに開き直しても開いたままになる。
+    [WpfFact]
+    public async Task FadingPopup_ReportsDismissalAtOnceAndCanBeReopened()
+    {
+        WpfApplicationFixture.Ensure();
+        using var _ = new MotionScope(true);
+        var popup = new FadingPopup { Child = new Border { Width = 40, Height = 40 }, StaysOpen = true };
+        int dismissed = 0, closed = 0;
+        popup.Dismissed += (_, _) => dismissed++;
+        popup.Closed += (_, _) => closed++;
+        Assert.Equal(PopupAnimation.Fade, popup.PopupAnimation);
+        popup.IsOpen = true;
+        await Task.Delay(300);
+        popup.IsOpen = false;
+        Assert.Equal(1, dismissed);
+        Assert.Equal(0, closed);
+        popup.IsOpen = true;
+        await Task.Delay(400);
+        Assert.True(popup.IsOpen);
+        Assert.NotNull(PresentationSource.FromVisual(popup.Child));
+        popup.IsOpen = false;
+        await Task.Delay(400);
+        Assert.Equal(2, dismissed);
+        Assert.Null(PresentationSource.FromVisual(popup.Child));
+    }
+
+    [WpfTheory]
+    [InlineData(true, PopupAnimation.Fade)]
+    [InlineData(false, PopupAnimation.None)]
+    public void Popups_FollowTheMotionSetting(bool enabled, PopupAnimation expected)
+    {
+        WpfApplicationFixture.Ensure();
+        using var _ = new MotionScope(enabled);
+        using var note = new NoteScope(new StickyNote());
+        foreach (var name in new[] { "EditToolbarPopup", "FormatToolbarPopup", "TitlePreviewPopup" })
+            Assert.Equal(expected, ((Popup)note.Window.FindName(name)).PopupAnimation);
+        foreach (var name in new[] { "_colorPopup", "_fontPopup", "_iconPopup" })
+            Assert.Equal(expected, ((Popup)note.Field(name)!).PopupAnimation);
+
+        var menu = TrayMenu.Build([new TrayMenuEntry("Item", () => { })], dark: false);
+        // 本体と同じくアプリ全体のリソースに置く。メニュー自身のリソースは見てもらえない。
+        var resources = Application.Current.Resources;
+        Motion.ApplyToMenus(resources);
+        menu.IsOpen = true;
+        try
+        {
+            var popup = (Popup)typeof(ContextMenu).GetField("_parentPopup", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(menu)!;
+            Assert.Equal(expected, popup.PopupAnimation);
+        }
+        finally
+        {
+            menu.IsOpen = false;
+            resources.Remove(SystemParameters.MenuPopupAnimationKey);
+            resources.Remove(SystemParameters.ToolTipPopupAnimationKey);
+        }
+    }
+
+    // 取り消しは消えるのを待たずに行い、消えかけの通知は押せない。
+    [WpfTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UndoToast_RunsTheActionBeforeItHasFadedOut(bool enabled)
+    {
+        WpfApplicationFixture.Ensure();
+        using var _ = new MotionScope(enabled);
+        int undone = 0, closed = 0;
+        var toast = UndoToast.Show("deleted", "Undo", () => undone++, dark: true);
+        toast.Closed += (_, _) => closed++;
+        toast.ActionButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Assert.Equal(1, undone);
+        Assert.Null(UndoToast.Current);
+        Assert.Equal(enabled ? 0 : 1, closed);
+        Assert.False(((UIElement)toast.Content).IsHitTestVisible);
+        ReminderSoundTests.PumpUntil(() => closed == 1, TimeSpan.FromSeconds(5));
+        Assert.Equal(1, closed);
+    }
+
     private sealed class NoteScope : IDisposable
     {
         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -181,6 +345,7 @@ public class MotionTests
         }
 
         public void Call(string method, object?[]? args = null) => typeof(StickyNoteWindow).GetMethod(method, Private)!.Invoke(Window, args);
+        public void Set(string name, object? value) => typeof(StickyNoteWindow).GetField(name, Private)!.SetValue(Window, value);
         public object? Field(string name) => typeof(StickyNoteWindow).GetField(name, Private)!.GetValue(Window);
 
         public void Dispose()

@@ -51,7 +51,7 @@ public partial class StickyNoteWindow
 
     private const int ColorColumns = 11;
 
-    private Popup BuildColorPopup()
+    private FadingPopup BuildColorPopup()
     {
         var panel = new WrapPanel { Width = ColorColumns * (PickerCell + PickerCellGap * 2) };
         _colorPanel = panel;
@@ -281,7 +281,7 @@ public partial class StickyNoteWindow
     }
     // ─── フォントピッカー ────────────────────────────────────────
 
-    private Popup BuildFontPopup()
+    private FadingPopup BuildFontPopup()
     {
         var listBox = new WpfListBox
         {
@@ -302,12 +302,12 @@ public partial class StickyNoteWindow
         panel.Children.Add(status);
         panel.Children.Add(retry);
         panel.Children.Add(listBox);
-        var popup = new Popup
+        var popup = new FadingPopup
         {
             Child = new Border { Background = PopupBackgroundBrush(), BorderBrush = PopupBorderBrush(),
                 BorderThickness = new Thickness(1), CornerRadius = UiPalette.FlyoutRadius,
                 Padding = new Thickness(4), Child = panel },
-            AllowsTransparency = true, Placement = PlacementMode.Bottom, StaysOpen = false,
+            Placement = PlacementMode.Bottom, StaysOpen = false,
         };
         bool updating = false;
         bool loading = false;

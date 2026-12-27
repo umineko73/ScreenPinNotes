@@ -453,13 +453,10 @@ public partial class StickyNoteWindow
 
     private void UpdateTitleBarButtonsVisibility()
     {
-        var visibility = _titleBarButtonsReady && TitleBar.IsMouseOver
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-        AddNoteButton.Visibility = visibility;
-        PinButton.Visibility = visibility;
-        FoldButton.Visibility = Settings.ShowFoldButton ? visibility : Visibility.Collapsed;
+        var visible = _titleBarButtonsReady && TitleBar.IsMouseOver;
+        Motion.SetVisible(AddNoteButton, visible);
+        Motion.SetVisible(PinButton, visible);
+        Motion.SetVisible(FoldButton, visible && Settings.ShowFoldButton);
         // ShowFoldButton はタイトルバーの折りたたみボタンを出すかどうかの設定。
         // タイトルバーを隠しているとそのボタン自体が無く、これを従うと畳む手段が
         // ダブルクリックだけになって見つけられないので、こちらは常に出す。
@@ -484,11 +481,12 @@ public partial class StickyNoteWindow
         // アイコン未設定の付箋で空の帯だけが浮くのは避ける。
         var showIconAlone = !string.IsNullOrEmpty(ViewModel.Icon);
 
-        TitleBarOverlay.Visibility = ViewModel.IsTitleBarHidden && (active || showIconAlone)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        TitleBarOverlayActions.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-        TitleBarOverlayBackdrop.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        // アイコンは出したままで、ボタンと枠だけがフェードする。アイコンが無ければ帯ごと。
+        // タイトルバーを出した直後は、同じボタンが2組見えないようにすぐ消す。
+        Motion.SetVisible(TitleBarOverlay, ViewModel.IsTitleBarHidden && (active || showIconAlone),
+            animate: ViewModel.IsTitleBarHidden);
+        Motion.SetVisible(TitleBarOverlayActions, active);
+        Motion.SetVisible(TitleBarOverlayBackdrop, active);
         // アイコンがある付箋はそれ自体がつかみ代になるので、持ち手は要らない。
         OverlayMoveHandle.Visibility = string.IsNullOrEmpty(ViewModel.Icon)
             ? Visibility.Visible

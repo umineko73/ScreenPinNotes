@@ -91,7 +91,7 @@ public partial class StickyNoteWindow
         Motion.Animate(scale, ScaleTransform.ScaleYProperty, null, to, Motion.Fast);
     }
 
-    private Popup BuildIconPopup()
+    private FadingPopup BuildIconPopup()
     {
         var gridWidth = IconColumns * (PickerCell + PickerCellGap * 2);
 

@@ -280,7 +280,8 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <DatePickerTextBox x:Name="PART_TextBox" Padding="{TemplateBinding Padding}"/>
                         <Button x:Name="PART_Button" Grid.Column="1" Style="{StaticResource CalendarGlyphButton}" Width="28" Margin="2" FontSize="14" Focusable="False" Content="&#xE787;"/>
-                        <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding ElementName=PART_TextBox}" StaysOpen="False"/>
+                        <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding ElementName=PART_TextBox}" StaysOpen="False"
+                               PopupAnimation="{Binding Path=(SystemParameters.ClientAreaAnimation), Converter={x:Static services:PopupMotionConverter.Instance}}"/>
                     </Grid>
                 </Border>
                 <ControlTemplate.Triggers>
