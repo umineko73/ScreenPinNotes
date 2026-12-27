@@ -88,6 +88,49 @@ public class OpenFromExplorerTests
         => Assert.False(OpenRequest.TrySend(OpenRequest.PipeName(Guid.NewGuid().ToString()), @"C:\a.md", timeoutMs: 100));
 
     [Fact]
+    public void HandOver_ShowsAllNotesOnlyWithoutAFile()
+    {
+        List<string> Run(string? path, bool sent)
+        {
+            var calls = new List<string>();
+            OpenRequest.HandOver(path, p => { calls.Add("send " + p); return sent; }, () => calls.Add("show all"), p => calls.Add("failed " + p));
+            return calls;
+        }
+        Assert.Equal(["show all"], Run(null, sent: false));
+        Assert.Equal([@"send C:\a.md"], Run(@"C:\a.md", sent: true));
+        Assert.Equal([@"send C:\a.md", @"failed C:\a.md"], Run(@"C:\a.md", sent: false));
+    }
+
+    // 前に出る権利は、受け取る本体だけに渡す（-1 は全プロセス）。
+    [Fact]
+    public async Task TrySend_LetsOnlyTheRunningInstanceComeToTheFront()
+    {
+        var pipe = OpenRequest.PipeName(Guid.NewGuid().ToString());
+        var allowed = new ConcurrentQueue<int>();
+        var previous = OpenRequest.AllowForeground;
+        using var stop = new CancellationTokenSource();
+        try
+        {
+            OpenRequest.AllowForeground = allowed.Enqueue;
+            var listening = OpenRequest.ListenAsync(pipe, _ => { }, stop.Token);
+            Assert.True(await Task.Run(() => OpenRequest.TrySend(pipe, @"C:\a.md")));
+            Assert.Equal([Environment.ProcessId], allowed);
+            stop.Cancel();
+            await listening.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally { OpenRequest.AllowForeground = previous; }
+    }
+
+    [Theory]
+    [InlineData("ja", "「{0}」を開けませんでした")]
+    [InlineData("en", "\"{0}\" was not opened")]
+    public void HandOverFailure_IsLocalized(string language, string part)
+    {
+        Assert.Contains(part, LocalizationService.T("OpenRequestFailedMessage", language));
+        Assert.NotEqual("OpenRequestFailedTitle", LocalizationService.T("OpenRequestFailedTitle", language));
+    }
+
+    [Fact]
     public void Menu_RegistersRefreshesAndLeavesNothingBehind()
     {
         var root = $@"Software\ScreenPinNotes.Tests\{Guid.NewGuid():N}";
