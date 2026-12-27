@@ -49,7 +49,7 @@ public partial class AboutWindow : Window
     private static BitmapSource LoadAppIconImage()
     {
         var file = App.Current.Settings.IsDarkTheme ? "app-dark.ico" : "app.ico";
-        var uri = new Uri($"pack://application:,,,/{file}");
+        var uri = new Uri($"pack://application:,,,/ScreenPinNotes;component/{file}");
         using var stream = System.Windows.Application.GetResourceStream(uri)!.Stream;
         using var icon = new System.Drawing.Icon(stream, 48, 48);
         var bitmap = Imaging.CreateBitmapSourceFromHIcon(

@@ -10,7 +10,6 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using ScreenPinNotes.Services;
 using WpfButton = System.Windows.Controls.Button;
-using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
 using WpfVerticalAlignment = System.Windows.VerticalAlignment;
 using WpfColor = System.Windows.Media.Color;
 
@@ -44,11 +43,10 @@ public sealed class ConfirmationDialog : Window
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
-        FontFamily = new System.Windows.Media.FontFamily("Yu Gothic UI");
-        FontSize = 13;
+        DialogLayout.ApplyFont(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var body = new Grid { Margin = new Thickness(20, 20, 20, 16) };
+        var body = new Grid();
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var (glyph, color) = Glyph(kind);
@@ -69,28 +67,22 @@ public sealed class ConfirmationDialog : Window
         Grid.SetColumn(text, 1);
         body.Children.Add(text);
 
-        var buttons = new StackPanel
-        {
-            Orientation = System.Windows.Controls.Orientation.Horizontal,
-            HorizontalAlignment = WpfHorizontalAlignment.Right,
-        };
-        var confirm = BuildButton(confirmLabel);
+        var buttons = new List<WpfButton>();
+        var confirm = DialogLayout.Button(confirmLabel, kind == DialogKind.Danger ? "DangerButton" : "AccentButton");
         confirm.Name = "ConfirmButton";
-        confirm.SetResourceReference(StyleProperty, kind == DialogKind.Danger ? "DangerButton" : "AccentButton");
         confirm.Click += (_, _) => DialogResult = true;
-        buttons.Children.Add(confirm);
+        buttons.Add(confirm);
         WpfButton focus = confirm;
         if (cancelLabel != null)
         {
-            var cancel = BuildButton(cancelLabel);
+            var cancel = DialogLayout.Button(cancelLabel);
             cancel.Name = "CancelButton";
-            cancel.Margin = new Thickness(8, 0, 0, 0);
             cancel.IsCancel = true;
             // 元に戻しにくい操作は、Enter で確定しないよう既定をキャンセルにする。
             if (kind is DialogKind.Danger or DialogKind.Warning) cancel.IsDefault = true;
             else confirm.IsDefault = true;
             cancel.Click += (_, _) => DialogResult = false;
-            buttons.Children.Add(cancel);
+            buttons.Add(cancel);
             if (cancel.IsDefault) focus = cancel;
         }
         else
@@ -99,20 +91,7 @@ public sealed class ConfirmationDialog : Window
             confirm.IsCancel = true;
         }
 
-        var footer = new Border
-        {
-            Padding = new Thickness(20, 12, 20, 12), BorderThickness = new Thickness(0, 1, 0, 0),
-            Child = buttons,
-        };
-        footer.SetResourceReference(Border.BackgroundProperty, "SettingsFooter");
-        footer.SetResourceReference(Border.BorderBrushProperty, "SettingsDivider");
-
-        var root = new DockPanel();
-        root.SetResourceReference(System.Windows.Controls.Panel.BackgroundProperty, "SettingsBackground");
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
-        root.Children.Add(body);
-        Content = root;
+        Content = DialogLayout.Build(body, buttons);
         Loaded += (_, _) => focus.Focus();
     }
 
@@ -159,12 +138,4 @@ public sealed class ConfirmationDialog : Window
         }
         return dialog.ShowDialog() == true;
     }
-
-    private static WpfButton BuildButton(string text) => new()
-    {
-        Content = text,
-        MinWidth = 96,
-        Height = 32,
-        Padding = new Thickness(14, 0, 14, 0),
-    };
 }

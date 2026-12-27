@@ -19,7 +19,7 @@ namespace ScreenPinNotes.Views;
 public sealed class ReminderDialog : Window
 {
     private readonly DatePicker _dateBox = new() { SelectedDateFormat = DatePickerFormat.Short };
-    private readonly WpfTextBox _timeBox = new();
+    private readonly WpfTextBox _timeBox = new() { Padding = new Thickness(4, 0, 4, 0) };
     private readonly TextBlock _errorText = new();
     private DateTime? _selectedAt;
     private bool _clearRequested;
@@ -60,15 +60,10 @@ public sealed class ReminderDialog : Window
             if (registered) App.Current.ReminderDialogClosed();
         };
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FontFamily = new System.Windows.Media.FontFamily("Yu Gothic UI");
-        FontSize = 13;
+        DialogLayout.ApplyFont(this);
         _current = current;
-        var dark = App.Current.Settings.IsDarkTheme;
-        _dark = dark;
-        ControlTheme.Apply(this, dark);
-        Background = (System.Windows.Media.Brush)Resources["SettingsBackground"];
-        Foreground = (System.Windows.Media.Brush)Resources["SettingsText"];
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/ScreenPinNotes;component/Resources/SettingsStyles.xaml") });
+        _dark = App.Current.Settings.IsDarkTheme;
+        ControlTheme.Apply(this, _dark, dialog: true);
 
         var initial = currentAt ?? DateTime.Now.AddMinutes(15);
         _dateBox.SelectedDate = initial.Date;
@@ -160,7 +155,7 @@ public sealed class ReminderDialog : Window
     private UIElement BuildContent()
     {
         var root = new StackPanel();
-        root.Children.Add(new TextBlock { Text = Title, FontSize = 22, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 16) });
+        root.Children.Add(new TextBlock { Text = Title, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 12) });
 
         root.Children.Add(BuildStatusBanner());
 
@@ -231,21 +226,16 @@ public sealed class ReminderDialog : Window
         root.Children.Add(_flash);
         _sound.Margin = new Thickness(0, 0, 0, 10);
         root.Children.Add(_sound);
-        root.Children.Add(new TextBlock { Text = LocalizationService.T("ReminderRunningHint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16), Foreground = System.Windows.Media.Brushes.Gray });
+        root.Children.Add(new TextBlock { Text = LocalizationService.T("ReminderRunningHint"), TextWrapping = TextWrapping.Wrap, Foreground = (System.Windows.Media.Brush)Resources["SettingsMuted"] });
 
         _errorText.Foreground = System.Windows.Media.Brushes.Firebrick;
         _errorText.TextWrapping = TextWrapping.Wrap;
-        _errorText.Margin = new Thickness(0, 0, 0, 10);
+        _errorText.Margin = new Thickness(0, 6, 0, 0);
         root.Children.Add(_errorText);
 
-        var buttons = new StackPanel
-        {
-            Orientation = System.Windows.Controls.Orientation.Horizontal,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-        };
-        var clearButton = BuildButton(LocalizationService.T("ReminderClear"));
-        var cancelButton = BuildButton(LocalizationService.T("Cancel"));
-        var okButton = BuildButton("OK");
+        var clearButton = DialogLayout.Button(LocalizationService.T("ReminderClear"));
+        var cancelButton = DialogLayout.Button(LocalizationService.T("Cancel"));
+        var okButton = DialogLayout.Button(LocalizationService.T("OK"), "AccentButton");
         okButton.IsDefault = true;
         cancelButton.IsCancel = true;
         clearButton.Click += (_, _) =>
@@ -256,16 +246,11 @@ public sealed class ReminderDialog : Window
         };
         cancelButton.Click += (_, _) => DialogResult = false;
         okButton.Click += (_, _) => Accept();
-        buttons.Children.Add(clearButton);
-        buttons.Children.Add(cancelButton);
-        buttons.Children.Add(okButton);
-        root.Children.Add(buttons);
-
         Loaded += (_, _) =>
         {
             _dateBox.Focus();
         };
-        return new Border { Padding = new Thickness(24), Background = Background, Child = root };
+        return DialogLayout.Build(root, [okButton, cancelButton], aside: clearButton);
     }
 
     /// <summary>

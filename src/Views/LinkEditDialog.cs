@@ -17,12 +17,14 @@ using System.Windows;
 using System.Windows.Controls;
 using ScreenPinNotes.Services;
 using TextBox = System.Windows.Controls.TextBox;
-using Button = System.Windows.Controls.Button;
 
 namespace ScreenPinNotes.Views;
 
 public sealed class LinkEditDialog : Window
 {
+    /// <summary>開いたときのURL欄の高さ。3行分。</summary>
+    private const double UrlHeight = 66;
+
     private readonly TextBox _label;
     private readonly TextBox _url;
     public string LinkLabel => _label.Text;
@@ -33,26 +35,26 @@ public sealed class LinkEditDialog : Window
         Owner = owner;
         ControlTheme.Apply(this, App.Current.Settings.IsDarkTheme, dialog: true);
         Title = LocalizationService.T("EditMarkdownLink");
-        Width = 560; Height = 340; MinWidth = 360; MinHeight = 280;
+        DialogLayout.ApplyFont(this);
+        Width = 480; MinWidth = 360; SizeToContent = SizeToContent.Height;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Topmost = owner.Topmost;
-        var grid = new Grid { Margin = new Thickness(16) };
-        foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
+        var grid = new Grid();
+        foreach (var height in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star) })
             grid.RowDefinitions.Add(new RowDefinition { Height = height });
         void Add(UIElement element, int row) { Grid.SetRow(element, row); grid.Children.Add(element); }
         Add(new TextBlock { Text = LocalizationService.T("LinkDisplayText") }, 0);
-        _label = new TextBox { Text = label, Margin = new Thickness(0, 6, 0, 12) };
+        _label = new TextBox { Text = label, Padding = new Thickness(6, 5, 6, 5), Margin = new Thickness(0, 6, 0, 12) };
         Add(_label, 1);
         Add(new TextBlock { Text = "URL" }, 2);
         _url = new TextBox { Text = url, TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Margin = new Thickness(0, 6, 0, 12) };
+            Padding = new Thickness(6, 5, 6, 5), Height = UrlHeight, Margin = new Thickness(0, 6, 0, 0) };
         Add(_url, 3);
-        var buttons = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
-        var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+        var ok = DialogLayout.Button(LocalizationService.T("OK"), "AccentButton");
+        ok.IsDefault = true;
         ok.Click += (_, _) =>
         {
             if (string.IsNullOrWhiteSpace(LinkTarget) || LinkTarget.IndexOfAny(['\r', '\n', '<', '>']) >= 0 || !LinkDetector.IsLinkTarget(LinkTarget))
@@ -63,10 +65,16 @@ public sealed class LinkEditDialog : Window
             }
             DialogResult = true;
         };
-        buttons.Children.Add(ok);
-        buttons.Children.Add(new Button { Content = LocalizationService.T("Cancel"), IsCancel = true, MinWidth = 80 });
-        Add(buttons, 4);
-        Content = grid;
-        Loaded += (_, _) => _label.Focus();
+        var cancel = DialogLayout.Button(LocalizationService.T("Cancel"));
+        cancel.IsCancel = true;
+        Content = DialogLayout.Build(grid, [ok, cancel]);
+        Loaded += (_, _) =>
+        {
+            // 開くときは中身に合わせ、そのあとはウィンドウを広げた分だけURL欄を伸ばす。
+            SizeToContent = SizeToContent.Manual;
+            MinHeight = ActualHeight;
+            _url.Height = double.NaN;
+            _label.Focus();
+        };
     }
 }

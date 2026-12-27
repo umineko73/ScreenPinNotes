@@ -115,7 +115,6 @@ public sealed class NoteManagerWindow : Window
         // 見出しとスクロールバーも一覧と同じ面の色にする。
         _listView.Resources["SettingsSurface"] = Resources["SettingsCard"];
         _listView.Foreground = Foreground;
-        _listView.BorderBrush = (WpfBrush)Resources["SettingsBorder"];
         _listView.ToolTip = null;
         var rowStyle = new Style(typeof(System.Windows.Controls.ListViewItem));
         rowStyle.Setters.Add(new Setter(System.Windows.Controls.Control.PaddingProperty, new Thickness(6, 5, 6, 5)));
@@ -155,7 +154,14 @@ public sealed class NoteManagerWindow : Window
         _emptyText.IsHitTestVisible = false;
         _emptyText.Opacity = 0.6;
         var listHost = new Grid();
-        listHost.Children.Add(_listView);
+        // 表は角の丸いカードに載せる。見出しと行が角にかからないよう、少し内側に置く。
+        _listView.BorderThickness = new Thickness(0);
+        listHost.Children.Add(new Border
+        {
+            Background = _listView.Background, BorderBrush = (WpfBrush)Resources["SettingsBorder"],
+            BorderThickness = new Thickness(1), CornerRadius = UiPalette.FlyoutRadius,
+            Padding = new Thickness(3), Child = _listView,
+        });
         listHost.Children.Add(_emptyText);
         root.Children.Add(listHost);
         return root;

@@ -34,31 +34,25 @@ public sealed class ImportConflictDialog : Window
         ShowInTaskbar = false;
         Topmost = true;
         ControlTheme.Apply(this, App.Current.Settings.IsDarkTheme, dialog: true);
-        var panel = new StackPanel { Margin = new Thickness(20) };
-        panel.Children.Add(new TextBlock
+        DialogLayout.ApplyFont(this);
+        var message = new TextBlock
         {
             Text = string.Format(LocalizationService.T("ImportConflictMessage"), note.Title, note.Id),
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 16),
-        });
-        foreach (var (key, action) in new[]
-        {
-            ("ImportConflictOverwrite", StorageService.ImportConflictAction.Overwrite),
-            ("ImportConflictRename", StorageService.ImportConflictAction.Rename),
-            ("ImportConflictSkip", StorageService.ImportConflictAction.Skip),
-        })
-        {
-            var button = new System.Windows.Controls.Button
-            {
-                Content = LocalizationService.T(key),
-                Padding = new Thickness(12, 8, 12, 8),
-                Margin = new Thickness(0, 0, 0, 8),
-                IsCancel = action == StorageService.ImportConflictAction.Skip,
-                IsDefault = action == StorageService.ImportConflictAction.Skip,
-            };
-            button.Click += (_, _) => { Action = action; DialogResult = true; };
-            panel.Children.Add(button);
-        }
-        Content = panel;
+        };
+        // 両方残る「名前を変える」を主ボタンにする。Enter と Esc は、何も変えない「インポートしない」。
+        var rename = Choice("ImportConflictRename", StorageService.ImportConflictAction.Rename, "AccentButton");
+        var overwrite = Choice("ImportConflictOverwrite", StorageService.ImportConflictAction.Overwrite);
+        var skip = Choice("ImportConflictSkip", StorageService.ImportConflictAction.Skip);
+        skip.IsCancel = skip.IsDefault = true;
+        Content = DialogLayout.Build(message, [rename, overwrite, skip]);
+        Loaded += (_, _) => skip.Focus();
+    }
+
+    private System.Windows.Controls.Button Choice(string key, StorageService.ImportConflictAction action, string? style = null)
+    {
+        var button = DialogLayout.Button(LocalizationService.T(key), style);
+        button.Click += (_, _) => { Action = action; DialogResult = true; };
+        return button;
     }
 }
