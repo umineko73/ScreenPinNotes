@@ -186,6 +186,7 @@ public partial class StickyNoteWindow
         cm.Items.Add(reminderItem);
         cm.Items.Add(externalItem);
         cm.Items.Add(readOnlyItem);
+        cm.Items.Add(BuildHistoryMenuItem(cm));
         cm.Items.Add(new Separator());
         cm.Items.Add(BuildDuplicateNoteMenuItem());
         var hideItem = new MenuItem { Header = LocalizationService.T("HideNote"), Icon = MenuIcon(UiIcons.Hide) };
@@ -263,6 +264,7 @@ public partial class StickyNoteWindow
         cm.Items.Add(reminderItem);
         cm.Items.Add(externalItem);
         cm.Items.Add(readOnlyItem);
+        cm.Items.Add(BuildHistoryMenuItem(cm));
         cm.Items.Add(new Separator());
         cm.Items.Add(BuildDuplicateNoteMenuItem());
         cm.Items.Add(hideItem);
@@ -380,6 +382,7 @@ public partial class StickyNoteWindow
         cm.Items.Add(reminderItem);
         cm.Items.Add(externalItem);
         cm.Items.Add(readOnlyItem);
+        cm.Items.Add(BuildHistoryMenuItem(cm));
         cm.Items.Add(new Separator());
         cm.Items.Add(BuildDuplicateNoteMenuItem());
         cm.Items.Add(hideItem);

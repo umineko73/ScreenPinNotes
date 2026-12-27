@@ -113,7 +113,8 @@ ScreenPinNotes/
 └─ notes/<note-id>/
    ├─ meta.json     # Position, colors, reminders, etc.
    ├─ content.md    # Body
-   └─ assets/       # Images and dropped files
+   ├─ assets/       # Images and dropped files
+   └─ history/      # Text from before each edit (right-click to restore)
 ```
 
 Use Settings to change the storage location or export and import zip backups. If a note folder already exists, choose to overwrite it (including attachments), rename the imported folder automatically to keep both notes, or skip it. You can also set the `SCREENPINNOTES_DATA` environment variable to use a separate data folder.

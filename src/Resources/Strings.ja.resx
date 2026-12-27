@@ -803,6 +803,11 @@
   <data name="SettingsWrapLinesWhileEditing" xml:space="preserve"><value>長い行を付箋の幅で折り返す（オフなら横にスクロール）</value></data>
   <data name="OpenRequestFailedTitle" xml:space="preserve"><value>ファイルを開けませんでした</value></data>
   <data name="OpenRequestFailedMessage" xml:space="preserve"><value>起動中の ScreenPinNotes から応答がないため、「{0}」を開けませんでした。少し待ってから、もう一度開いてください。</value></data>
+  <data name="RestoreHistory" xml:space="preserve"><value>以前の内容に戻す</value></data>
+  <data name="RestoreHistoryTooltip" xml:space="preserve"><value>編集する前の本文に戻します。今の本文も残ります。</value></data>
+  <data name="RestoreHistoryFailed" xml:space="preserve"><value>以前の内容を読み込めませんでした。付箋は変わっていません。</value></data>
+  <data name="SettingsNoteHistoryCount" xml:space="preserve"><value>以前の内容を残す数（付箋ごと）</value></data>
+  <data name="SettingsNoteHistoryCountHint" xml:space="preserve"><value>編集するたびに、その前の本文を1つ残します（0〜10、0 なら残しません）。戻すときは、付箋の右クリックの「以前の内容に戻す」から選びます。</value></data>
   <data name="ExplorerMenuOpen" xml:space="preserve"><value>ScreenPinNotesで開く</value></data>
   <data name="SettingsExplorerMenu" xml:space="preserve"><value>エクスプローラーの右クリックに「ScreenPinNotesで開く」を出す</value></data>
   <data name="SettingsExplorerMenuHint" xml:space="preserve"><value>.md・.markdown・.txt・.log が対象です。Windows 11 では「その他のオプションを確認」の中に出ます。アプリを削除するときは、先にオフにしてください。</value></data>

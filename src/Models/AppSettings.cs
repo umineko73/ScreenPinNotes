@@ -89,6 +89,9 @@ public sealed class AppSettings
     /// （幅の広い表も列がそろったまま書ける）。表示だけで、本文に改行は入らない。
     /// </summary>
     public bool WrapLinesWhileEditing { get; set; } = true;
+    /// <summary>付箋ごとに残す、編集する前の本文の数。編集1回につき1つ。0 なら残さない。</summary>
+    public int NoteHistoryCount { get; set; } = 3;
+    public const int MaxNoteHistoryCount = 10;
     /// <summary>
     /// リマインダーで付箋を点滅させるとき、その付箋を他のアプリの窓より前に出すか。
     /// 外部ファイルの更新を知らせる点滅では前に出さない。
@@ -314,6 +317,7 @@ public sealed class AppSettings
         HoverOpacityBoostPercent = Math.Clamp(HoverOpacityBoostPercent, 0, 90);
         // 0 だと点滅も音も一瞬で終わり、気付けない。上限は止め忘れても鳴り続けない程度の10分。
         ReminderAlertSeconds = Math.Clamp(ReminderAlertSeconds, 1, MaxReminderAlertSeconds);
+        NoteHistoryCount = Math.Clamp(NoteHistoryCount, 0, MaxNoteHistoryCount);
         MaxNoteContentBytes = Math.Max(1024, MaxNoteContentBytes);
 
         Interaction.SnapDistance = Math.Max(0, Interaction.SnapDistance);

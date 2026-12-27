@@ -803,6 +803,11 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="SettingsWrapLinesWhileEditing" xml:space="preserve"><value>Wrap long lines to the note width (off: scroll sideways)</value></data>
   <data name="OpenRequestFailedTitle" xml:space="preserve"><value>Could not open the file</value></data>
   <data name="OpenRequestFailedMessage" xml:space="preserve"><value>ScreenPinNotes is running but did not respond, so "{0}" was not opened. Wait a moment and try again.</value></data>
+  <data name="RestoreHistory" xml:space="preserve"><value>Restore earlier text</value></data>
+  <data name="RestoreHistoryTooltip" xml:space="preserve"><value>Go back to the text as it was before an edit. The current text is kept too.</value></data>
+  <data name="RestoreHistoryFailed" xml:space="preserve"><value>The earlier text could not be read. Nothing was changed.</value></data>
+  <data name="SettingsNoteHistoryCount" xml:space="preserve"><value>Earlier texts to keep per note</value></data>
+  <data name="SettingsNoteHistoryCountHint" xml:space="preserve"><value>The text before each edit is kept (0 to 10; 0 keeps none). Right-click a note and choose Restore earlier text to go back.</value></data>
   <data name="ExplorerMenuOpen" xml:space="preserve"><value>Open with ScreenPinNotes</value></data>
   <data name="SettingsExplorerMenu" xml:space="preserve"><value>Show "Open with ScreenPinNotes" in the File Explorer menu</value></data>
   <data name="SettingsExplorerMenuHint" xml:space="preserve"><value>For .md, .markdown, .txt and .log files. On Windows 11 it is under "Show more options". Turn it off before deleting the app.</value></data>

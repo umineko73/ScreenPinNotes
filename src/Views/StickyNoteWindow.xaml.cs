@@ -557,6 +557,7 @@ public partial class StickyNoteWindow : Window
         ApplyTitleBarVisibility();   // タイトル編集のために出していた場合に戻す
         ContentBox.ToolTip = GetContentBoxTooltip();
         HideEditToolbar();
+        FinishEditHistory();
         _displayState.EndEditing(ViewModel.IsFolded);
         DoneEditingButton.Visibility = Visibility.Collapsed;
         ViewModel.SetForceOpaque(false);
