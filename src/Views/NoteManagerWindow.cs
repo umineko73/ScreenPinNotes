@@ -85,21 +85,7 @@ public sealed class NoteManagerWindow : Window
     {
         var root = new DockPanel { Margin = new Thickness(20, 16, 20, 20) };
 
-        // 見出しの右に、付箋を増やす操作。
-        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
-        DockPanel.SetDock(header, Dock.Top);
-        var actions = new StackPanel { Orientation = WpfOrientation.Horizontal, VerticalAlignment = System.Windows.VerticalAlignment.Center };
-        var newNote = CommandButton(UiIcons.Add, LocalizationService.T("TrayNewNote"), () => { App.Current.AddNewNote(); RefreshNotes(); });
-        newNote.SetResourceReference(StyleProperty, "AccentButton");
-        actions.Children.Add(newNote);
-        var openExternal = CommandButton(UiIcons.OpenFile, LocalizationService.T("TrayOpenExternalNote"), OpenExternalNoteFromDialog);
-        openExternal.Margin = new Thickness(8, 0, 0, 0);
-        actions.Children.Add(openExternal);
-        DockPanel.SetDock(actions, Dock.Right);
-        header.Children.Add(actions);
-        header.Children.Add(new TextBlock { Text = Title, FontSize = 24, FontWeight = FontWeights.SemiBold, VerticalAlignment = System.Windows.VerticalAlignment.Center });
-        root.Children.Add(header);
-
+        // 一覧の名前はウィンドウのタイトルに出ているので、見出しは置かない。
         root.Children.Add(BuildSearchRow());
 
         _searchError.Foreground = System.Windows.Media.Brushes.IndianRed;
@@ -116,8 +102,8 @@ public sealed class NoteManagerWindow : Window
         _listView.Resources["SettingsSurface"] = Resources["SettingsCard"];
         _listView.Foreground = Foreground;
         _listView.ToolTip = null;
-        var rowStyle = new Style(typeof(System.Windows.Controls.ListViewItem));
-        rowStyle.Setters.Add(new Setter(System.Windows.Controls.Control.PaddingProperty, new Thickness(6, 5, 6, 5)));
+        var rowStyle = new Style(typeof(System.Windows.Controls.ListViewItem), (Style)Resources["NoteListRow"]);
+        rowStyle.Setters.Add(new Setter(System.Windows.Controls.Control.PaddingProperty, new Thickness(2)));
         // 外部ファイルのパスは列にせず、行に乗せたときに見せる（検索の対象には入っている）。
         rowStyle.Setters.Add(new Setter(ToolTipProperty, new WpfBinding(nameof(NoteRow.PathToolTip))));
         // 非表示の付箋は薄く描き、表示中のものと見分けられるようにする。
@@ -171,6 +157,13 @@ public sealed class NoteManagerWindow : Window
     {
         var searchPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         DockPanel.SetDock(searchPanel, Dock.Top);
+
+        var newNote = CommandButton(UiIcons.Add, LocalizationService.T("TrayNewNote"), () => { App.Current.AddNewNote(); RefreshNotes(); });
+        newNote.SetResourceReference(StyleProperty, "AccentButton");
+        newNote.Height = 34;
+        newNote.Margin = new Thickness(8, 0, 0, 0);
+        DockPanel.SetDock(newNote, Dock.Right);
+        searchPanel.Children.Add(newNote);
 
         _searchMode.ItemsSource = new[] { LocalizationService.T("SearchPlain"), LocalizationService.T("SearchWildcard"), LocalizationService.T("SearchRegex") };
         _searchMode.SelectedIndex = 0;
@@ -241,8 +234,20 @@ public sealed class NoteManagerWindow : Window
     /// <summary>一覧の上の操作。アイコンと短い名前のボタンを、意味のまとまりごとに区切って並べる。</summary>
     private UIElement BuildCommandBar()
     {
-        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        DockPanel.SetDock(bar, Dock.Top);
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        DockPanel.SetDock(row, Dock.Top);
+        var openText = LocalizationService.T("TrayOpenExternalNote");
+        var openExternal = CommandButton(UiIcons.OpenFile, openText, OpenExternalNoteFromDialog);
+        openExternal.VerticalAlignment = System.Windows.VerticalAlignment.Top;
+        openExternal.ToolTip = openText;
+        System.Windows.Automation.AutomationProperties.SetName(openExternal, openText);
+        DockPanel.SetDock(openExternal, Dock.Right);
+        row.Children.Add(openExternal);
+        // 狭いときはアイコンだけにして、左の操作が2段に折り返さないようにする。
+        row.SizeChanged += (_, e) => SetCommandContent(openExternal, UiIcons.OpenFile, e.NewSize.Width < 820 ? null : openText);
+
+        var bar = new WrapPanel();
+        row.Children.Add(bar);
         void Add(WpfButton button, string glyph, string text, Action click, bool iconOnly = false)
         {
             SetCommandContent(button, glyph, iconOnly ? null : text);
@@ -276,7 +281,7 @@ public sealed class NoteManagerWindow : Window
         Divider();
         Add(_deleteButton, UiIcons.Delete, LocalizationService.T("NoteManagerDelete"), DeleteSelected);
         Add(_moreButton, UiIcons.More, LocalizationService.T("NoteManagerMore"), OpenMoreMenu, iconOnly: true);
-        return bar;
+        return row;
     }
 
     private static void SetCommandContent(WpfButton button, string glyph, string? text)
