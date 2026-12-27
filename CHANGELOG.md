@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.22 (2026-12-28)
+
+### What's new
+
+- **Restore earlier text**: right-click a note to go back to the text from before an edit. The newest three are kept per note; change the number (0 to 10) under **Settings → Behavior**.
+
+### Fixes
+
+- A note added with **+** from an external file note no longer gets the 🔗 icon.
+
 ## 0.2.21 (2026-12-28)
 
 ### What's new
