@@ -86,8 +86,8 @@ public partial class StickyNoteWindow : Window
     // コンストラクタ〜Loaded の初期値設定中は true。
     // その間の SizeChanged/LocationChanged はモデルへ書き戻さない。
     private bool       _isInitializing;
-    private Popup?     _colorPopup;
-    private Popup?     _fontPopup;
+    private FadingPopup? _colorPopup;
+    private FadingPopup? _fontPopup;
     private bool       _isDragging;
     private bool       _dragSeparatesFoldedPosition;
     private double     _dragOffsetX, _dragOffsetY;
@@ -132,7 +132,7 @@ public partial class StickyNoteWindow : Window
     private bool _hoverButtonsReady;   // 乗せてから待ち時間が過ぎ、ホバーボタンを出してよいか
     private readonly System.Windows.Threading.DispatcherTimer _titlePreviewTimer =
         new();
-    private Popup?     _iconPopup;
+    private FadingPopup? _iconPopup;
     private string?   _contextMenuLinkTarget;
     private MenuItem   _openLinkItem  = new();
     private MenuItem   _copyLinkItem  = new();
@@ -379,12 +379,13 @@ public partial class StickyNoteWindow : Window
         foreach (var popup in new[] { _colorPopup, _fontPopup, _iconPopup })
         {
             popup.Opened += Popup_Opened;
-            popup.Closed += Popup_Closed;
+            popup.Dismissed += Popup_Dismissed;
         }
         // Keep the picker open through the toolbar's mouse-down. Its Click handler
         // can then toggle the actual open state, without WPF dismissing it first.
         _colorPopup.StaysOpen = true;
         _iconPopup.StaysOpen = true;
+        _fontPopup.StaysOpen = true;
     }
 
     private bool _watchingPickerInput;
@@ -394,7 +395,7 @@ public partial class StickyNoteWindow : Window
         if (e.StagingItem.Input is not MouseButtonEventArgs mouse ||
             mouse.RoutedEvent != Mouse.PreviewMouseDownEvent) return;
 
-        foreach (var popup in new[] { _colorPopup, _iconPopup })
+        foreach (var popup in new[] { _colorPopup, _fontPopup, _iconPopup })
         {
             if (popup?.IsOpen != true) continue;
             // 影の余白ではなくカード本体で内外を判断する（付箋の上に重ねて開くので、
@@ -437,7 +438,7 @@ public partial class StickyNoteWindow : Window
         }
     }
 
-    private void Popup_Closed(object? sender, EventArgs e)
+    private void Popup_Dismissed(object? sender, EventArgs e)
     {
         if (_watchingPickerInput && !new[] { _colorPopup, _fontPopup, _iconPopup }.Any(p => p?.IsOpen == true))
         {
@@ -490,6 +491,17 @@ public partial class StickyNoteWindow : Window
         UpdateIconImage();      // アイコンの色（カラー/モノクロ）の設定を反映する
         RefreshCornerClips();   // 角の丸みの設定を反映する
         ConfigureTaskbarPreview();
+        ApplyEditorWrapping();
+    }
+
+    /// <summary>編集欄の折り返しの設定を反映する。編集している最中に切り替えてもよい。</summary>
+    private void ApplyEditorWrapping()
+    {
+        var wrap = Settings.WrapLinesWhileEditing;
+        BodyEditBox.TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        // Auto のままだと、折り返していても幅の端数で横のバーが出ることがある。
+        BodyEditBox.HorizontalScrollBarVisibility = wrap ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        QueueEndOfTextShadeUpdate(); // 行数が変わるので、本文の終わりを測り直す
     }
 
     private void ApplyLocalizedText()
@@ -627,6 +639,7 @@ public partial class StickyNoteWindow : Window
 
     private void Window_LocationChanged(object? sender, EventArgs e)
     {
+        if (_isFoldAnimationRunning) return; // 途中の場所は保存しない。影と道具は動き終わりに合わせ直す
         if (EditToolbarPopup?.IsOpen == true)
             UpdateEditToolbarPlacement();
         if (FormatToolbarPopup?.IsOpen == true)

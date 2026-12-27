@@ -890,7 +890,7 @@ public partial class StickyNoteWindow
     /// </summary>
     private IReadOnlyList<FrameworkElement> BuildImageMenuItems()
     {
-        _imageSizeItem = new MenuItem { Header = LocalizationService.T("ImageSizeMenu") };
+        _imageSizeItem = new MenuItem { Header = LocalizationService.T("ImageSizeMenu"), Icon = MenuIcon(UiIcons.ImageSize) };
         for (var percent = MarkdownImageMinPercent; percent <= MarkdownImageMaxPercent; percent += 20)
         {
             var percentItem = new MenuItem { Header = $"{percent}%" };
@@ -903,18 +903,18 @@ public partial class StickyNoteWindow
         _removeImageWidthItem.Click += (_, _) => WithContextMenuImage(RemoveMarkdownImageWidth);
         _imageSizeItem.Items.Add(_removeImageWidthItem);
 
-        _fitWindowToImageItem = new MenuItem { Header = LocalizationService.T("FitWindowToImage") };
+        _fitWindowToImageItem = new MenuItem { Header = LocalizationService.T("FitWindowToImage"), Icon = MenuIcon(UiIcons.FitPage) };
         _fitWindowToImageItem.Click += (_, _) => WithContextMenuImage(FitWindowToMarkdownImage);
 
-        _detachImageItem = new MenuItem { Header = LocalizationService.T("DetachImageFromNote") };
+        _detachImageItem = new MenuItem { Header = LocalizationService.T("DetachImageFromNote"), Icon = MenuIcon(UiIcons.Remove) };
         _detachImageItem.Click += (_, _) => WithContextMenuImage(c => RemoveMarkdownImage(c, deleteFile: false));
 
-        _deleteImageFileItem = new MenuItem { Header = LocalizationService.T("DeleteImageFile") };
+        _deleteImageFileItem = new MenuItem { Header = LocalizationService.T("DeleteImageFile"), Icon = MenuIcon(UiIcons.Delete) };
         _deleteImageFileItem.Click += (_, _) => WithContextMenuImage(c => RemoveMarkdownImage(c, deleteFile: true));
 
         // draw.io の図が入った PNG のときだけ出す。貼ってある絵がそのまま
         // 編集できる図面なので、画像の項目の先頭に置く。
-        _editImageInDrawioItem = new MenuItem { Header = LocalizationService.T("EditInDrawio") };
+        _editImageInDrawioItem = new MenuItem { Header = LocalizationService.T("EditInDrawio"), Icon = MenuIcon(UiIcons.Edit) };
         _editImageInDrawioItem.Click += (_, _) => WithContextMenuImage(c =>
         {
             if (ResolveImagePath(c.Target) is { } path) EditInDrawio(Path.GetFullPath(path));
@@ -922,10 +922,10 @@ public partial class StickyNoteWindow
 
         // 絵として貼りたいのか、ファイルとして渡したいのかは場面で変わるので、
         // どちらも用意する（Word へ貼る／メールに添える）。
-        _copyImageItem = new MenuItem { Header = LocalizationService.T("CopyImage") };
+        _copyImageItem = new MenuItem { Header = LocalizationService.T("CopyImage"), Icon = MenuIcon(UiIcons.Copy) };
         _copyImageItem.Click += (_, _) => WithContextMenuImage(c => CopyMarkdownImage(c, asFile: false));
 
-        _copyImageFileItem = new MenuItem { Header = LocalizationService.T("CopyImageFile") };
+        _copyImageFileItem = new MenuItem { Header = LocalizationService.T("CopyImageFile"), Icon = MenuIcon(UiIcons.Copy) };
         _copyImageFileItem.Click += (_, _) => WithContextMenuImage(c => CopyMarkdownImage(c, asFile: true));
 
         _imageMenuSeparator = new Separator();
@@ -1674,6 +1674,13 @@ public partial class StickyNoteWindow
         {
             ExternalPollingIndicator.BeginAnimation(UIElement.OpacityProperty, null);
             ExternalPollingIndicator.Opacity = 0;
+            return;
+        }
+
+        if (!Motion.Enabled)
+        {
+            ExternalPollingIndicator.BeginAnimation(UIElement.OpacityProperty, null);
+            ExternalPollingIndicator.Opacity = 0.6; // 動かさず、確認中であることだけ示す
             return;
         }
 

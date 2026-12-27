@@ -289,6 +289,79 @@ public class NoteManagerWindowTests
         }
     }
 
+    // マウスを乗せた行も選んだ行も、テーマの色で塗られて文字が読める（WPF の既定の水色が出ない）。
+    [WpfTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Rows_StayReadableWhenHoveredOrSelected(bool dark)
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var field = typeof(App).GetField("_windows", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var windows = (List<StickyNoteWindow>)field.GetValue(app)!;
+        var previous = windows.ToList();
+        var theme = app.Settings.Theme;
+        var tempRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ScreenPinNotes.Tests", Guid.NewGuid().ToString());
+        app.Settings.Theme = dark ? "Dark" : "Light";
+        var note = new StickyNoteWindow(new ScreenPinNotes.ViewModels.StickyNoteViewModel(
+            new ScreenPinNotes.Models.StickyNote { Title = "Row" }, app.Settings), new ScreenPinNotes.Services.StorageService(tempRoot));
+        NoteManagerWindow? manager = null;
+        try
+        {
+            windows.Clear();
+            windows.Add(note);
+            manager = new NoteManagerWindow();
+            manager.Show();
+            manager.UpdateLayout();
+            var root = (FrameworkElement)manager.Content;
+            // 名前はウィンドウのタイトルに出ているので、本文では繰り返さない。
+            Assert.DoesNotContain(Descendants(root).OfType<TextBlock>(), t => t.Text == manager.Title);
+            var list = Descendants(root).OfType<ListView>().Single();
+            var row = Descendants(list).OfType<ListViewItem>().Single();
+            var card = ((SolidColorBrush)list.Background).Color;
+            var text = ((SolidColorBrush)row.Foreground).Color;
+            var hoverKey = (DependencyPropertyKey)typeof(UIElement).GetField("IsMouseOverPropertyKey",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
+            var grounds = new List<Color>();
+            foreach (var (hovered, selected) in new[] { (false, false), (true, false), (false, true), (true, true) })
+            {
+                row.SetValue(hoverKey, hovered);
+                row.IsSelected = selected;
+                manager.UpdateLayout();
+                Assert.Equal(hovered, row.GetValue(UIElement.IsMouseOverProperty));
+                var ground = RowGround(row, card);
+                Assert.True(ControlThemeTests.Contrast(text, ground) >= 4.5, $"hover={hovered} selected={selected}: {ground}");
+                grounds.Add(ground);
+            }
+            Assert.Equal(4, grounds.Distinct().Count());
+        }
+        finally
+        {
+            manager?.Close();
+            windows.Clear();
+            note.Close();
+            windows.AddRange(previous);
+            app.Settings.Theme = theme;
+            if (System.IO.Directory.Exists(tempRoot)) System.IO.Directory.Delete(tempRoot, true);
+        }
+    }
+
+    /// <summary>行の右端近く（文字の無い所）に実際に描かれる色。</summary>
+    private static Color RowGround(FrameworkElement row, Color card)
+    {
+        var bounds = new Rect(0, 0, Math.Floor(row.ActualWidth), Math.Floor(row.ActualHeight));
+        var drawing = new DrawingVisual();
+        using (var context = drawing.RenderOpen())
+        {
+            context.DrawRectangle(new SolidColorBrush(card), null, bounds);
+            context.DrawRectangle(new VisualBrush(row) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, bounds);
+        }
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(drawing);
+        var pixel = new byte[4];
+        bitmap.CopyPixels(new Int32Rect((int)bounds.Width - 5, (int)bounds.Height / 2, 1, 1), pixel, 4, 0);
+        return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+    }
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)

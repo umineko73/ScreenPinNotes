@@ -23,7 +23,7 @@ public partial class StickyNoteWindow
 {
     private MenuItem BuildMarkdownFormattingMenu()
     {
-        var menu = new MenuItem { Header = LocalizationService.T("MarkdownFormatting") };
+        var menu = new MenuItem { Header = LocalizationService.T("MarkdownFormatting"), Icon = MenuIcon(UiIcons.TextFormat) };
         foreach (var (key, marker, line) in new[]
         {
             ("FormatBold", "**", false), ("FormatItalic", "*", false),

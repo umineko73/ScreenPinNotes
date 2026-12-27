@@ -27,8 +27,14 @@ public class ImportConflictDialogTests
         WpfApplicationFixture.Ensure();
         var dialog = new ImportConflictDialog(new StickyNote { Title = "Incoming" });
         Assert.Equal(StorageService.ImportConflictAction.Skip, dialog.Action);
-        var panel = Assert.IsType<System.Windows.Controls.StackPanel>(dialog.Content);
-        Assert.Equal(3, panel.Children.OfType<System.Windows.Controls.Button>().Count());
+        dialog.Show();
+        dialog.UpdateLayout();
+        var buttons = DialogLayoutTests.Find<System.Windows.Controls.Button>(dialog).ToList();
+        Assert.Equal(3, buttons.Count);
+        // Enter でも Esc でも、何も変えない「インポートしない」になる。
+        var safe = Assert.Single(buttons, b => b.IsDefault);
+        Assert.True(safe.IsCancel);
+        Assert.Equal(LocalizationService.T("ImportConflictSkip"), safe.Content);
         dialog.Close();
     }
 

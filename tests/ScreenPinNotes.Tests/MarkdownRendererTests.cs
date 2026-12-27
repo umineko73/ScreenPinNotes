@@ -687,6 +687,19 @@ public class MarkdownRendererTests
         Assert.Empty(para.Inlines);
     }
 
+    // チェックボックスには「・」を描く余白が要らないので、本文の左端にそろえる。入れ子は下げる。
+    [WpfFact]
+    public void Render_TopLevelTasks_AlignWithBodyText()
+    {
+        double LeftMargin(Block block) => Assert.IsType<System.Windows.Documents.List>(block).Margin.Left;
+        var tasks = Assert.IsType<System.Windows.Documents.List>(
+            Assert.Single(MarkdownRenderer.Render("- [ ] a\n  - [ ] b", 13, CreateHyperlink)));
+        Assert.Equal(0, LeftMargin(tasks));
+        Assert.Equal(18, LeftMargin(tasks.ListItems.FirstListItem.Blocks.LastBlock));
+        Assert.Equal(18, LeftMargin(Assert.Single(MarkdownRenderer.Render("- a", 13, CreateHyperlink))));
+        Assert.Equal(18, LeftMargin(Assert.Single(MarkdownRenderer.Render("1. a", 13, CreateHyperlink))));
+    }
+
     [Theory]
     [InlineData("- a\n  - b\n    - c\n- d")]      // スペースで字下げ
     [InlineData("- a\n\t- b\n\t\t- c\n- d")]      // タブで字下げ

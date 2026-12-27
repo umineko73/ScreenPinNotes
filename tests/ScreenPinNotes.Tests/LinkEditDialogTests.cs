@@ -33,8 +33,13 @@ public class LinkEditDialogTests
         {
             dialog.Show();
             dialog.UpdateLayout();
-            var grid = Assert.IsType<Grid>(dialog.Content);
-            var url = grid.Children.OfType<TextBox>().Single(box => box.Text == target);
+            var url = DialogLayoutTests.Find<TextBox>(dialog).Single(box => box.Text == target);
+            // 開いたときは2〜3行分。長いURLは、ウィンドウを縦に広げれば多く見える。
+            Assert.InRange(url.ActualHeight, 40, 70);
+            var height = url.ActualHeight;
+            dialog.Height += 100;
+            dialog.UpdateLayout();
+            Assert.True(url.ActualHeight > height + 80);
             Assert.Equal(TextWrapping.Wrap, url.TextWrapping);
             Assert.Equal(ScrollBarVisibility.Disabled, url.HorizontalScrollBarVisibility);
             var width = url.ActualWidth;

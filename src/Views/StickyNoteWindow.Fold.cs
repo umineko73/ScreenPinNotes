@@ -16,7 +16,7 @@
 using ScreenPinNotes.Services;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
+using System.Windows.Interop;
 
 namespace ScreenPinNotes.Views;
 
@@ -154,22 +154,34 @@ public partial class StickyNoteWindow
             SetTemporaryRaise(true);
             UpdateTitleBarButtonsVisibility();
             ScheduleTitlePreview();
-            SuppressWindowBoundsSave(() =>
-            {
-                Width = ViewModel.Model.Width; // 開いた表示専用の幅に戻す
-                Left = ViewModel.Model.X;
-                Top = ViewModel.Model.Y;
-                KeepInsideWorkArea(Width, _geometry.ExpandedHeight);
-                ReconcileScreenPlacement();
-            });
-            _geometry.CaptureExpanded(Left, Top, ViewModel.Model.Width, _geometry.ExpandedHeight, dpiX, dpiY);
             SetResizeEnabled(true);
-            RunFoldAnimation(FoldedHeight, _geometry.ExpandedHeight, () =>
+            System.Windows.Size? prepared = null;
+            RunFoldAnimation(_geometry.ExpandedHeight, () =>
             {
-                // Keep the retained document collapsed during height animation:
-                // showing it earlier repeatedly lays out the entire long document.
+                // 本文は開き終わりの大きさで1回だけ組み、動いている間は窓で切り取って見せる。
+                // 窓に合わせて毎コマ組み直すと、長い本文で動きが止まる。
+                // とても長い本文は1回組むだけでも待つので、先に開いてから見せる。
+                if (ViewModel.Content.Length > MaxContentLengthShownWhileUnfolding) return;
+                prepared = ExpandedContentSize();
+                PinContentSize(prepared.Value);
                 ApplyFoldedContentPresentation();
-                if (!_isEditMode)
+                if (!_isEditMode) EnsureExpandedContent();
+            }, () =>
+            {
+                // 保存する位置と大きさは、動きの途中ではなくここで決める。
+                SuppressWindowBoundsSave(() =>
+                {
+                    Width = ViewModel.Model.Width; // 開いた表示専用の幅に戻す
+                    Left = ViewModel.Model.X;
+                    Top = ViewModel.Model.Y;
+                    KeepInsideWorkArea(Width, _geometry.ExpandedHeight);
+                    ReconcileScreenPlacement();
+                });
+                _geometry.CaptureExpanded(Left, Top, ViewModel.Model.Width, _geometry.ExpandedHeight, dpiX, dpiY);
+                UnpinContentSize();
+                ApplyFoldedContentPresentation();
+                UpdateLayout();
+                if (!_isEditMode && !(prepared is { } size && IsContentSize(size)))
                     EnsureExpandedContent();
                 ReconcileScreenPlacement();
                 QueueFoldedGhostUpdate();
@@ -188,19 +200,24 @@ public partial class StickyNoteWindow
             // アニメーション中の SizeChanged で Model.Height が
             // 途中の値に上書きされないよう先にフラグを立てる
             ViewModel.IsFolded = true;
+            // 幅の調整が動きより先に走らないよう、ここから動作中として扱う。
+            _isFoldAnimationRunning = true;
             // 先頭行だけ更新し、本文の表示要素と画像は保持する。
             if (ViewModel.IsTitleBarHidden)
-            {
-                ApplyFoldedContentPresentation();
-            }
+                UpdateFoldedPreview(ViewModel.Content);
             UpdateTitleBarButtonsVisibility();
             ScheduleTitlePreview();
             HideEditToolbar();
             var foldedLeft = ViewModel.Model.FoldedX ?? Left;
             var foldedTop = ViewModel.Model.FoldedY ?? Top;
             // 本文の幅は保持し、閉じた表示は内容に合わせる。
-            RunFoldAnimation(Height, FoldedHeight, () =>
+            RunFoldAnimation(FoldedHeight, () =>
             {
+                // 本文は今の大きさのまま、窓で切り取られていくように見せる。
+                PinContentSize(new System.Windows.Size(ContentBox.ActualWidth, ContentBox.ActualHeight));
+            }, () =>
+            {
+                UnpinContentSize();
                 ApplyFoldedContentPresentation();
                 BodyEditBox.Visibility = Visibility.Collapsed;
                 SuppressWindowBoundsSave(() =>
@@ -220,14 +237,19 @@ public partial class StickyNoteWindow
         RequestSave();
     }
 
-    // Completed は BeginAnimation の前に購読しないと発火しない。
-    // BeginAnimation の時点で Timeline が凍結され AnimationClock が
-    // 生成されるため、後から足したハンドラは呼ばれない。
+    /// <summary>これより長い本文は、組むのに時間がかかって動き出しが遅れるので、展開の動きの間は出さない。</summary>
+    private const int MaxContentLengthShownWhileUnfolding = 3000;
+
     private Action? _completeFoldAnimation;
 
     private void CompleteFoldAnimation() => _completeFoldAnimation?.Invoke();
 
-    private void RunFoldAnimation(double from, double to, Action? completed = null)
+    /// <summary>
+    /// 折りたたみの切り替えを行う。動かせるときは <paramref name="prepare"/> のあと窓を滑らせ、
+    /// 終わったら <paramref name="completed"/> が正しい位置と大きさを決める。動かせないときは
+    /// すぐに <paramref name="completed"/> へ進む。
+    /// </summary>
+    private void RunFoldAnimation(double finalHeight, Action prepare, Action completed)
     {
         _isFoldAnimationRunning = true;
         Action finish = null!;
@@ -236,30 +258,113 @@ public partial class StickyNoteWindow
             // 取り外したアニメーションの完了通知が遅れて届いても再実行しない。
             if (_completeFoldAnimation != finish) return;
             _completeFoldAnimation = null;
-            // アニメーション後も Height のベース値を最終値に固定する。
-            // これをしないと、後続の BeginAnimation(..., null) で閉じた表示の高さへ戻ることがある。
-            Height = to;
-            BeginAnimation(HeightProperty, null);
+            _foldGlide = null;
+            BeginAnimation(FoldProgressProperty, null);
+            SuppressWindowBoundsSave(() => Height = finalHeight);
             _isFoldAnimationRunning = false;
-            if (DiagnosticTrace.Enabled) Trace($"FoldAnimation finished to={to:0.#}");
-            completed?.Invoke();
+            if (DiagnosticTrace.Enabled) Trace($"FoldAnimation finished to={finalHeight:0.#}");
+            completed();
         };
         _completeFoldAnimation = finish;
-        if (!Settings.EnableFoldAnimation || Settings.Timings.FoldAnimationMs <= 0)
-            finish();
-        else
-            AnimateHeight(from, to, finish);
-    }
-
-    private void AnimateHeight(double from, double to, Action? completed = null)
-    {
-        var anim = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Settings.Timings.FoldAnimationMs))
+        if (!TryPlanFoldGlide(out var from, out var to))
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        if (completed != null)
-            anim.Completed += (_, _) => completed();
-        BeginAnimation(HeightProperty, anim);
+            finish();
+            return;
+        }
+        prepare();
+        _foldGlide = (from, to);
+        Motion.Animate(this, FoldProgressProperty, 0, 1, Motion.Normal, finish);
     }
 
+    // ─── 折りたたみの動き ────────────────────────────────────────
+    //
+    // 左・上・幅・高さを別々に動かすと、1コマに4回窓が動いて縁が揺れる。
+    // 進み具合を1つだけ動かし、1コマに1回、物理ピクセルでまとめて窓へ渡す。
+
+    private (Rect From, Rect To)? _foldGlide;
+
+    private static readonly DependencyProperty FoldProgressProperty = DependencyProperty.Register(
+        "FoldProgress", typeof(double), typeof(StickyNoteWindow),
+        new PropertyMetadata(0.0, (d, e) => ((StickyNoteWindow)d).ShowFoldFrame((double)e.NewValue)));
+
+    private void ShowFoldFrame(double progress)
+    {
+        if (_foldGlide is not { } glide || _isClosed) return;
+        // 端どうしを丸めてから幅を出す。幅を別に丸めると、動かないはずの端が1px揺れる。
+        int Edge(double from, double to) => (int)Math.Round(from + (to - from) * progress);
+        var left = Edge(glide.From.Left, glide.To.Left);
+        var top = Edge(glide.From.Top, glide.To.Top);
+        var right = Edge(glide.From.Right, glide.To.Right);
+        var bottom = Edge(glide.From.Bottom, glide.To.Bottom);
+        SuppressWindowBoundsSave(() => SetWindowPos(new WindowInteropHelper(this).Handle, IntPtr.Zero,
+            left, top, right - left, bottom - top, SetWindowPosFlags.NoZOrder | SetWindowPosFlags.NoActivate));
+    }
+
+    /// <summary>
+    /// 今の場所から目標の場所までの動きを決める。目標は見せ方のための見積もりで、保存には使わない。
+    /// 拡大率の違う画面へ移るときや、モニタ構成が変わって寄せて表示しているときは、
+    /// 途中の座標が定まらないので動かさない。
+    /// </summary>
+    private bool TryPlanFoldGlide(out Rect from, out Rect to)
+    {
+        from = to = default;
+        if (!Settings.EnableFoldAnimation || !Motion.Enabled || !IsVisible || WindowState != WindowState.Normal) return false;
+        if (!TryGetWindowRect(new WindowInteropHelper(this).Handle, out from) || !CurrentPositionContext().CanStore) return false;
+
+        var note = ViewModel.Model;
+        var (dpi, _) = GetDpi();
+        if (note.PositionScale > 0 && Math.Abs(note.PositionScale - dpi) > 0.001) return false;
+        var folded = ViewModel.IsFolded;
+        var x = Math.Round((folded ? note.FoldedX ?? note.X : note.X) * dpi);
+        var y = Math.Round((folded ? note.FoldedY ?? note.Y : note.Y) * dpi);
+        var width = Math.Round((folded ? MeasureFoldedWidth() : note.Width) * dpi);
+        var height = Math.Round((folded ? FoldedHeight : _geometry.ExpandedHeight) * dpi);
+        if (!folded)
+        {
+            // KeepInsideWorkArea と同じ寄せ方。
+            var area = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)x, (int)y)).WorkingArea;
+            y = Math.Max(area.Top, Math.Min(y, area.Bottom - height));
+            x = Math.Max(area.Left, Math.Min(x, area.Right - width));
+        }
+        to = new Rect(x, y, width, height);
+
+        var target = to;
+        var monitors = MonitorLayout.Current();
+        double Overlap(MonitorInfo monitor)
+        {
+            var shared = Rect.Intersect(monitor.WorkArea, target);
+            return shared.IsEmpty ? 0 : shared.Width * shared.Height;
+        }
+        return MonitorLayout.IsReachable(to, monitors) &&
+               Math.Abs(monitors.MaxBy(Overlap).Scale - dpi) < 0.001;
+    }
+
+    /// <summary>開き終わったときの本文の大きさ。</summary>
+    private System.Windows.Size ExpandedContentSize()
+    {
+        var border = RootBorder.BorderThickness;
+        var titleBar = ViewModel.IsTitleBarHidden ? 0 : ViewModel.TitleBarHeight;
+        return new System.Windows.Size(
+            Math.Max(1, ViewModel.Model.Width - border.Left - border.Right),
+            Math.Max(1, _geometry.ExpandedHeight - border.Top - border.Bottom - titleBar));
+    }
+
+    private bool IsContentSize(System.Windows.Size size)
+        => Math.Abs(ContentBox.ActualWidth - size.Width) < 1 && Math.Abs(ContentBox.ActualHeight - size.Height) < 1;
+
+    private void PinContentSize(System.Windows.Size size)
+    {
+        ContentBox.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+        ContentBox.VerticalAlignment = VerticalAlignment.Top;
+        ContentBox.Width = size.Width;
+        ContentBox.Height = size.Height;
+    }
+
+    private void UnpinContentSize()
+    {
+        ContentBox.ClearValue(WidthProperty);
+        ContentBox.ClearValue(HeightProperty);
+        ContentBox.ClearValue(HorizontalAlignmentProperty);
+        ContentBox.ClearValue(VerticalAlignmentProperty);
+    }
 }

@@ -420,7 +420,7 @@ public class StickyNoteWindowTests
             InvokePrivate(window, "ToggleFold", (object?)null);
             await Task.Delay(30);
             InvokePrivate(window, "ToggleFold", (object?)null);
-            await Task.Delay(settings.Timings.FoldAnimationMs + 100);
+            await Task.Delay((int)Motion.Normal.TotalMilliseconds + 100);
             window.UpdateLayout();
             Assert.Equal(initiallyFolded, note.IsFolded);
             Assert.Equal(320, note.Height, 1);
@@ -461,7 +461,7 @@ public class StickyNoteWindowTests
                 InvokePrivate(window, "EnterEditMode");
             }));
             InvokePrivate(window, "ToggleFold", (object?)null);
-            await Task.Delay(settings.Timings.FoldAnimationMs + 100);
+            await Task.Delay((int)Motion.Normal.TotalMilliseconds + 100);
             window.UpdateLayout();
             Assert.Equal(1, completions);
             Assert.True(note.IsFolded);
@@ -621,7 +621,7 @@ public class StickyNoteWindowTests
             for (var cycle = 0; cycle < 4; cycle++)
             {
                 InvokePrivate(window, "ToggleFold", (object?)null);
-                await Task.Delay(settings.Timings.FoldAnimationMs + 80);
+                await Task.Delay((int)Motion.Normal.TotalMilliseconds + 80);
                 window.UpdateLayout();
                 AssertWindowCoordinate(note.IsFolded ? (separated ? 90 : 180) : 180, window.Left, window);
                 AssertWindowCoordinate(note.IsFolded ? (separated ? 100 : 180) : 180, window.Top, window, vertical: true);
@@ -955,6 +955,92 @@ public class StickyNoteWindowTests
             Assert.False(window.ViewModel.IsTitleBarHidden);
         }
         finally { window.Close(); }
+    }
+
+    // その場で使えない項目は場所ごと出さず、残った区切り線も端に出たり続いたりしない。
+    // 並び順は変えない。使えるようになったら、同じ場所に出る。
+    [WpfTheory]
+    [InlineData("TitleText", false, false)]
+    [InlineData("ContentBox", false, false)]
+    [InlineData("ContentBox", true, false)]
+    [InlineData("ContentBox", false, true)]
+    [InlineData("BodyEditBox", false, false)]
+    public void NoteMenus_ShowOnlyUsableItemsWithTidySeparators(string owner, bool locked, bool external)
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        Directory.CreateDirectory(temp.Path);
+        var note = new StickyNote { Content = "body", IsReadOnly = locked || external };
+        if (external)
+        {
+            note.ExternalContentPath = System.IO.Path.Combine(temp.Path, "x.md");
+            File.WriteAllText(note.ExternalContentPath, "external");
+        }
+        var window = new StickyNoteWindow(new StickyNoteViewModel(note, new AppSettings()), new StorageService(temp.Path));
+        var target = (FrameworkElement)window.FindName(owner);
+        var menu = target.ContextMenu;
+        var order = menu.Items.Cast<object>().ToArray();
+        try
+        {
+            window.Show();
+            if (owner == "BodyEditBox") InvokePrivate(window, "EnterEditMode");
+            if (owner == "ContentBox")
+                InvokePrivate(window, "ContentBox_ContextMenuOpening", target, ContextMenuArgs(target, fromKeyboard: true));
+            menu.PlacementTarget = target;
+            menu.IsOpen = true;
+            menu.UpdateLayout();
+
+            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Visibility == Visibility.Visible))
+                Assert.True(item.IsEnabled == item.ActualHeight > 0, $"{item.Header}: {item.IsEnabled} {item.ActualHeight}");
+            var shown = menu.Items.OfType<FrameworkElement>().Where(i => i.ActualHeight > 0).ToArray();
+            Assert.IsNotType<Separator>(shown[0]);
+            Assert.IsNotType<Separator>(shown[^1]);
+            for (var i = 1; i < shown.Length; i++)
+                Assert.False(shown[i] is Separator && shown[i - 1] is Separator);
+
+            var delete = (MenuItem)menu.Items[^1];
+            Assert.Equal(locked, delete.ActualHeight == 0);
+            Assert.Equal(external ? UiIcons.Cancel : UiIcons.Delete, ((TextBlock)delete.Icon).Text);
+            Assert.Equal(order, menu.Items.Cast<object>());
+        }
+        finally
+        {
+            menu.IsOpen = false;
+            window.Close();
+        }
+    }
+
+    // 開いている間に使えるようになった項目は、その場に出て、前後の区切り線も戻る。
+    [WpfFact]
+    public void NoteMenus_FollowItemsThatBecomeUsableWhileOpen()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote { Content = "body" }, new AppSettings()), new StorageService(temp.Path));
+        var target = (FrameworkElement)window.FindName("BodyEditBox");
+        var menu = target.ContextMenu;
+        try
+        {
+            window.Show();
+            InvokePrivate(window, "EnterEditMode");
+            menu.PlacementTarget = target;
+            menu.IsOpen = true;
+            var table = FindMenuItem(menu, LocalizationService.T("PasteExcelTable"));
+            var above = (Separator)menu.Items[menu.Items.IndexOf(table) - 1];
+            table.IsEnabled = false;
+            menu.UpdateLayout();
+            Assert.Equal(0, table.ActualHeight);
+            Assert.Equal(Visibility.Collapsed, above.Visibility); // 下の1本だけが残る
+            table.IsEnabled = true;
+            menu.UpdateLayout();
+            Assert.True(table.ActualHeight > 0);
+            Assert.Equal(Visibility.Visible, above.Visibility);
+        }
+        finally
+        {
+            menu.IsOpen = false;
+            window.Close();
+        }
     }
 
     // リストの行で Tab を押すと行ごと字下げされ、Ctrl+Z 1回で戻る。
@@ -1600,13 +1686,111 @@ public class StickyNoteWindowTests
             var popup = (Popup)typeof(StickyNoteWindow).GetField("_fontPopup", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
             popup.PlacementTarget = window;
             popup.IsOpen = true;
-            var panel = (StackPanel)((Border)popup.Child).Child;
-            var list = panel.Children.OfType<ListBox>().Single();
+            var (_, list) = FontPickerParts(popup);
             for (var i = 0; i < 100 && list.ItemsSource == null; i++) await Task.Delay(50);
             Assert.NotNull(list.ItemsSource);
             Assert.NotEmpty(list.Items.Cast<object>());
-            Assert.All(list.Items.Cast<object>(), item => Assert.IsType<FontCatalog.Entry>(item));
+            Assert.All(list.Items.Cast<object>(), item => Assert.IsType<FontCatalog.Row>(item));
             popup.IsOpen = false;
+        }
+        finally { window.Close(); }
+    }
+
+    // 中身がとても長くても、つまみは切れずに掴める長さで出る。
+    [WpfTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ScrollThumb_StaysGrabbableInVeryLongContent(bool horizontal)
+    {
+        EnsureApplication();
+        var viewer = new ScrollViewer
+        {
+            Content = new Border { Width = horizontal ? 60000 : 50, Height = horizontal ? 50 : 60000 },
+            HorizontalScrollBarVisibility = horizontal ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden,
+        };
+        var window = new Window { Width = 300, Height = 300, ShowActivated = false, Content = viewer };
+        ControlTheme.Apply(window, false);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var bar = (ScrollBar)viewer.Template.FindName(horizontal ? "PART_HorizontalScrollBar" : "PART_VerticalScrollBar", viewer);
+            var thumb = ((Track)bar.Template.FindName("PART_Track", bar)).Thumb;
+            Assert.Equal(24, horizontal ? thumb.ActualWidth : thumb.ActualHeight, 1.0);
+            Assert.Null(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(thumb));
+        }
+        finally { window.Close(); }
+    }
+
+    private static (TextBox Search, ListBox List) FontPickerParts(Popup popup)
+    {
+        static IEnumerable<DependencyObject> All(DependencyObject root) => LogicalTreeHelper.GetChildren(root)
+            .OfType<DependencyObject>().SelectMany(child => All(child).Prepend(child));
+        var parts = All(popup.Child).ToArray();
+        return (parts.OfType<TextBox>().Single(), parts.OfType<ListBox>().Single());
+    }
+
+    // 入力先が検索欄に移っても付箋は編集のまま、選択画面も開いたまま。
+    // 打って Enter で選べ、選んだら閉じて使った回数を覚え、入力先は本文へ戻る。
+    [WpfFact]
+    public async Task FontPicker_TypingFiltersAndEnterChooses()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var settings = new AppSettings();
+        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote { Content = "body" }, settings),
+            new StorageService(temp.Path));
+        try
+        {
+            window.Show();
+            InvokePrivate(window, "EnterEditMode");
+            var button = (Button)window.FindName("FontButton");
+            InvokePrivate(window, "Font_Click", button, new RoutedEventArgs());
+            var popup = GetPrivateField<Popup>(window, "_fontPopup");
+            var (search, list) = FontPickerParts(popup);
+            for (var i = 0; i < 100 && list.ItemsSource == null; i++) await Task.Delay(50);
+            await Task.Delay(200);
+            Assert.True(popup.IsOpen);
+            Assert.Equal(-1, list.SelectedIndex);
+            if (window.IsActive) Assert.True(search.IsKeyboardFocused);
+            Assert.Equal(Visibility.Visible, ((TextBox)window.FindName("BodyEditBox")).Visibility);
+
+            void Press(Key key) => search.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(search), 0, key) { RoutedEvent = UIElement.PreviewKeyDownEvent });
+
+            search.Text = "segoe ui";
+            Assert.All(list.Items.Cast<FontCatalog.Row>(), row => Assert.Contains("Segoe UI", row.Source));
+            Assert.Equal(0, list.SelectedIndex);
+            search.Text = "no such font 123";
+            Assert.Empty(list.Items);
+            Press(Key.Escape);
+            Assert.True(popup.IsOpen);
+            Assert.Equal("", search.Text);
+
+            search.Text = "segoe ui";
+            Press(Key.Down);
+            Press(Key.Up);
+            var chosen = (FontCatalog.Row)list.SelectedItem;
+            Press(Key.Enter);
+            Assert.False(popup.IsOpen);
+            Assert.Equal(chosen.Source, window.ViewModel.FontFamily);
+            Assert.Equal(1, settings.FontUsage[chosen.Source]);
+            await Task.Delay(300);
+            if (window.IsActive) Assert.True(((TextBox)window.FindName("BodyEditBox")).IsKeyboardFocused);
+
+            // 次に開くと、検索は空で、選んだフォントが「よく使う」の先頭にチェック付きで出る。
+            InvokePrivate(window, "Font_Click", button, new RoutedEventArgs());
+            await Task.Delay(200);
+            Assert.Equal("", search.Text);
+            var first = (FontCatalog.Row)list.Items[0];
+            Assert.Equal((chosen.Source, true), (first.Source, first.IsCurrent));
+            Assert.NotNull(first.Heading);
+            // 見える分だけ行を作る（フォントの数だけ描かない）。
+            Assert.InRange(Enumerable.Range(0, list.Items.Count).Count(i => list.ItemContainerGenerator.ContainerFromIndex(i) != null), 1, 40);
+            // 同じボタンをもう一度押すと閉じる。
+            Assert.True(popup.StaysOpen);
+            InvokePrivate(window, "Font_Click", button, new RoutedEventArgs());
+            Assert.False(popup.IsOpen);
         }
         finally { window.Close(); }
     }
@@ -3303,21 +3487,21 @@ public class StickyNoteWindowTests
                 popup.IsOpen = false;
             }
 
-            // フォント一覧（影の余白なし）も同じ。付箋から遠い右下を指しても、付箋に 24 以上重なる。
+            // フォント一覧も同じ。付箋から遠い右下を指しても、付箋に 24 以上重なる。
             var far = root.PointToScreen(new Point(root.ActualWidth + 2000, root.ActualHeight + 2000));
-            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [far]);
+            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [far, null]);
             var font = GetPrivateField<Popup>(window, "_fontPopup");
             Assert.True(font.IsOpen);
             Assert.Same(root, font.PlacementTarget);
             Assert.Equal(PlacementMode.Relative, font.Placement);
-            Assert.Equal(root.ActualWidth - 24, font.HorizontalOffset, 3);
-            Assert.Equal(root.ActualHeight - 24, font.VerticalOffset, 3);
+            Assert.Equal(root.ActualWidth - 24, font.HorizontalOffset + ShadowMargin, 3);
+            Assert.Equal(root.ActualHeight - 24, font.VerticalOffset + ShadowMargin, 3);
             // ボタンのすぐ下に出る（付箋の上のほうのボタンなら、下端までは下げない）。
             font.IsOpen = false;
             var near = root.PointToScreen(new Point(40, 20));
-            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [near]);
-            Assert.Equal(24, font.HorizontalOffset, 3);
-            Assert.Equal(24, font.VerticalOffset, 3);
+            typeof(StickyNoteWindow).GetMethod("OpenFontPicker", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [near, null]);
+            Assert.Equal(24, font.HorizontalOffset + ShadowMargin, 3);
+            Assert.Equal(24, font.VerticalOffset + ShadowMargin, 3);
             font.IsOpen = false;
         }
         finally
@@ -5061,6 +5245,61 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
+    // 畳むと右端のボタンが押した場所へ寄ってくる。すぐもう一度押して開けるよう、いったん消して待つ。
+    [WpfTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TitleBarButtons_WaitAgainAfterFoldingFromTheTitleBar(bool animated)
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var settings = new AppSettings { EnableFoldAnimation = animated };
+        settings.Timings.HoverButtonDelayMs = 300;
+        var note = new StickyNote { Title = "予定", Content = "本文" };
+        var window = new StickyNoteWindow(new StickyNoteViewModel(note, settings), new StorageService(temp.Path));
+        try
+        {
+            bool Ready() => HoverReady(window, "_titleBarButtonsReady");
+            window.Show();
+            window.UpdateLayout();
+            InvokePrivate(window, "TitleBar_MouseEnter", window, null);
+            ReminderSoundTests.PumpUntil(Ready, TimeSpan.FromSeconds(5));
+            Assert.True(Ready());
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            InvokePrivate(window, "ToggleFoldFromTitleBar");
+            Assert.True(note.IsFolded);
+            Assert.False(Ready());
+            ReminderSoundTests.PumpUntil(Ready, TimeSpan.FromSeconds(5));
+            Assert.True(Ready());
+            Assert.True(watch.ElapsedMilliseconds >= 250, $"{watch.ElapsedMilliseconds}ms");
+
+            InvokePrivate(window, "ToggleFoldFromTitleBar"); // 開くときは消さない
+            Assert.False(note.IsFolded);
+            Assert.True(Ready());
+        }
+        finally { window.Close(); }
+    }
+
+    // 続けて押した回数は3、4と増える。畳んだ直後のダブルクリックは、4回目でだけ開く。
+    [WpfFact]
+    public void DoubleClickSetting_TogglesOncePerTwoClicks()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var window = new StickyNoteWindow(
+            new StickyNoteViewModel(new StickyNote(), new AppSettings { DoubleClickToToggleView = true }),
+            new StorageService(temp.Path));
+        try
+        {
+            var method = typeof(StickyNoteWindow).GetMethod("ShouldToggleViewOnMouseDown",
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Assert.Equal([false, true, false, true],
+                Enumerable.Range(1, 4).Select(count => (bool)method.Invoke(window, [count])!));
+        }
+        finally { window.Close(); }
+    }
+
     private static bool HoverReady(StickyNoteWindow window, string field = "_hoverButtonsReady")
         => (bool)typeof(StickyNoteWindow).GetField(field,
             BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
@@ -5584,7 +5823,7 @@ public class StickyNoteWindowTests
     {
         var field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(field);
-        return Assert.IsType<T>(field.GetValue(target));
+        return Assert.IsAssignableFrom<T>(field.GetValue(target));
     }
 
     private static object GetOnlyMarkdownImageContext(StickyNoteWindow window)

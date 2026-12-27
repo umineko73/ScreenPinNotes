@@ -19,7 +19,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using ScreenPinNotes.Models;
 using ScreenPinNotes.Services;
@@ -88,15 +87,11 @@ public partial class StickyNoteWindow
 
     private void AnimateIconScale(ScaleTransform scale, double to)
     {
-        var anim = new DoubleAnimation(to, TimeSpan.FromMilliseconds(Settings.Timings.ToolbarFadeMs))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
+        Motion.Animate(scale, ScaleTransform.ScaleXProperty, null, to, Motion.Fast);
+        Motion.Animate(scale, ScaleTransform.ScaleYProperty, null, to, Motion.Fast);
     }
 
-    private Popup BuildIconPopup()
+    private FadingPopup BuildIconPopup()
     {
         var gridWidth = IconColumns * (PickerCell + PickerCellGap * 2);
 

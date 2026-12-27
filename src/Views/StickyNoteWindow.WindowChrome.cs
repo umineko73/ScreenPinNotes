@@ -92,7 +92,7 @@ public partial class StickyNoteWindow
             // ダブルクリック扱いになって勝手に開閉してしまう。
             ((UIElement)sender).ReleaseMouseCapture();
             e.Handled = true;
-            ToggleFold();
+            ToggleFoldFromTitleBar();
             return;
         }
 
@@ -157,7 +157,18 @@ public partial class StickyNoteWindow
             return;
         }
         if (ShouldToggleViewOnMouseUp(e.ClickCount))
-            ToggleFold();
+            ToggleFoldFromTitleBar();
+    }
+
+    /// <summary>
+    /// タイトルバーを押して開閉する。畳むと幅が縮み、右端のボタンが押した場所へ寄ってくるので、
+    /// 畳んだときはボタンをいったん消し、乗せたときと同じだけ待ってから出し直す。
+    /// </summary>
+    private void ToggleFoldFromTitleBar()
+    {
+        ToggleFold();
+        if (ViewModel.IsFolded && !ViewModel.IsTitleBarHidden)
+            ScheduleTitleBarButtons();
     }
 
     private void FocusTitleEditBoxAtEnd()
@@ -168,8 +179,10 @@ public partial class StickyNoteWindow
         TitleEditBox.Select(TitleEditBox.Text.Length, 0);
     }
 
+    // 続けて押すと回数は3、4と増える。2回ごとに切り替えないと、畳んだ直後の
+    // ダブルクリックが3回目で開き、4回目でまた閉じてしまう。
     private bool ShouldToggleViewOnMouseDown(int clickCount)
-        => !_suppressTitleAction && Settings.DoubleClickToToggleView && clickCount >= 2;
+        => !_suppressTitleAction && Settings.DoubleClickToToggleView && clickCount >= 2 && clickCount % 2 == 0;
 
     private bool ShouldToggleViewOnMouseUp(int clickCount)
         => !_suppressTitleAction && !Settings.DoubleClickToToggleView && clickCount == 1;
@@ -391,7 +404,8 @@ public partial class StickyNoteWindow
 
     private void TitleBarButtonTimerElapsed()
     {
-        if (_isDragging || Mouse.LeftButton == MouseButtonState.Pressed) return;
+        // 畳む動きの途中でも出さない（ボタンの場所が定まっていない）。
+        if (_isDragging || _isFoldAnimationRunning || Mouse.LeftButton == MouseButtonState.Pressed) return;
         _titleBarButtonTimer.Stop();
         _titleBarButtonsReady = true;
         UpdateTitleBarButtonsVisibility();

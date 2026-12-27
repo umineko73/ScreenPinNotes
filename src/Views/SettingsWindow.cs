@@ -44,7 +44,7 @@ namespace ScreenPinNotes.Views;
 /// 設定画面。タスクトレイのメニューに項目が増えすぎたので、一覧できる場所へ移した。
 /// 変更はその場で反映して保存する。トレイのチェック項目がそうだったので、
 /// OK / キャンセルは持たない。
-/// 見た目は Windows 11 の設定アプリにそろえ、1項目を1枚のカードにする。
+/// 見た目は Windows 11 の設定アプリにそろえ、左で分類を選び、右に1項目1枚のカードを並べる。
 /// カードの左に見出しと1行の説明、右に操作部品を置く。
 /// </summary>
 public sealed class SettingsWindow : Window
@@ -53,11 +53,20 @@ public sealed class SettingsWindow : Window
     internal const double WidePickerWidth = 260;
     /// <summary>数字だけを選ぶ欄の幅。</summary>
     internal const double NarrowPickerWidth = 120;
+    private const double NavigationWidth = 208;
+    private const double CompactNavigationWidth = 44;
+    /// <summary>中身がこの幅より狭いと、左の一覧をアイコンだけにする。</summary>
+    internal const double CompactNavigationBelow = 720;
+    private static readonly Thickness PageMargin = new(24, 18, 24, 20);
 
     private readonly AppSettings _settings;
     private readonly App _app;
     private readonly WpfTextBox _notesRootBox = new();
     private readonly List<WpfTextBox> _hotkeyBoxes = [];
+    // 左が分類の一覧、右が選んだ分類の設定。
+    private readonly System.Windows.Controls.ListBox _navigation = new() { Name = "SettingsNavigation" };
+    private readonly WpfGrid _pages = new();
+    private readonly List<WpfTextBlock> _navigationLabels = [];
     public bool IsCapturingHotkey => _hotkeyBoxes.Any(box => box.IsKeyboardFocusWithin);
     private bool _loading = true;
 
@@ -67,8 +76,8 @@ public sealed class SettingsWindow : Window
         _app = app;
 
         Title = LocalizationService.T("SettingsTitle");
-        Width = 760;
-        Height = 820;
+        Width = 880;
+        Height = 720;
         MinWidth = 560;
         MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -83,23 +92,24 @@ public sealed class SettingsWindow : Window
         SetResourceReference(BackgroundProperty, "SettingsBackground");
         SetResourceReference(ForegroundProperty, "SettingsText");
         ApplyTheme();
-        var panel = new StackPanel { Margin = new Thickness(28, 22, 28, 20) };
-        panel.Children.Add(new WpfTextBlock
-        {
-            Text = Title, FontSize = 26, FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(0, 0, 0, 18),
-        });
-        panel.Children.Add(Category("SettingsNoteDefaults", BuildNoteDefaultsSection(), true));
-        panel.Children.Add(Category("SettingsAppearance", BuildAppearanceSection()));
-        panel.Children.Add(Category("SettingsBehavior", BuildBehaviorSection()));
-        panel.Children.Add(Category("SettingsData", BuildDataSection()));
+        AddCategory("SettingsNoteDefaults", UiIcons.NewNote, BuildNoteDefaultsSection());
+        AddCategory("SettingsAppearance", UiIcons.Palette, BuildAppearanceSection());
+        AddCategory("SettingsBehavior", UiIcons.Settings, BuildBehaviorSection());
+        AddCategory("SettingsData", UiIcons.Folder, BuildDataSection());
+        _navigation.SelectionMode = System.Windows.Controls.SelectionMode.Single;
+        _navigation.Background = WpfBrushes.Transparent;
+        _navigation.BorderThickness = new Thickness(0);
+        _navigation.Padding = new Thickness(0);
+        _navigation.Margin = new Thickness(8, 18, 0, 12);
+        System.Windows.Automation.AutomationProperties.SetName(_navigation, Title);
+        _navigation.SelectionChanged += (_, _) => ShowSelectedCategory();
+        _navigation.SelectedIndex = 0;
 
-        var scroll = new WpfScrollViewer
-        {
-            Content = panel,
-            VerticalScrollBarVisibility = WpfScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = WpfScrollBarVisibility.Disabled,
-        };
+        var body = new DockPanel();
+        DockPanel.SetDock(_navigation, Dock.Left);
+        body.Children.Add(_navigation);
+        body.Children.Add(_pages);
+        body.SizeChanged += (_, e) => FitNavigation(e.NewSize.Width);
 
         var close = new WpfButton
         {
@@ -121,9 +131,9 @@ public sealed class SettingsWindow : Window
         root.SetResourceReference(WpfGrid.BackgroundProperty, "SettingsBackground");
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Grid.SetRow(scroll, 0);
+        Grid.SetRow(body, 0);
         Grid.SetRow(footer, 1);
-        root.Children.Add(scroll);
+        root.Children.Add(body);
         root.Children.Add(footer);
         Content = root;
 
@@ -132,21 +142,68 @@ public sealed class SettingsWindow : Window
 
     // ─── 共通の部品 ──────────────────────────────────────────────
 
-    private static Expander Category(string key, StackPanel content, bool expanded = false)
+    /// <summary>
+    /// 分類を1つ足す。左の一覧の行と、右に出す画面を対にする。画面は開いたときにすべて作り、
+    /// 選んだものだけを見せる。スクロールの位置は分類ごとに残る。
+    /// </summary>
+    private void AddCategory(string key, string glyph, StackPanel content)
     {
-        content.Margin = new Thickness(0, 8, 0, 8);
-        var category = new Expander
+        var name = LocalizationService.T(key);
+        content.Margin = PageMargin;
+        // 設定の名前はウィンドウのタイトルに出ているので、ここには分類の名前だけを出す。
+        content.Children.Insert(0, new WpfTextBlock
         {
-            Header = new WpfTextBlock
-            {
-                Text = LocalizationService.T(key), FontSize = 15, FontWeight = FontWeights.SemiBold,
-            },
-            Content = content,
-            IsExpanded = expanded, HorizontalContentAlignment = WpfHorizontalAlignment.Stretch,
-            Margin = new Thickness(0, 0, 0, 14),
+            Text = name, FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 14),
+        });
+        var page = new WpfScrollViewer
+        {
+            Content = content, Tag = key, Visibility = Visibility.Collapsed,
+            VerticalScrollBarVisibility = WpfScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = WpfScrollBarVisibility.Disabled,
         };
-        category.SetResourceReference(ForegroundProperty, "SettingsText");
-        return category;
+        // スクロールバーが出る分類でも、カードの右端がほかの分類とずれないようにする。
+        page.ScrollChanged += (_, e) =>
+        {
+            if (e.OriginalSource != page || e.ViewportWidthChange == 0) return;
+            var bar = page.ComputedVerticalScrollBarVisibility == Visibility.Visible ? page.ActualWidth - page.ViewportWidth : 0;
+            content.Margin = PageMargin with { Right = Math.Max(0, PageMargin.Right - bar) };
+        };
+        _pages.Children.Add(page);
+
+        var label = new WpfTextBlock
+        {
+            Text = name, Margin = new Thickness(12, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = WpfVerticalAlignment.Center,
+        };
+        var face = new DockPanel();
+        face.Children.Add(new WpfTextBlock
+        {
+            Text = glyph, FontFamily = UiIcons.Font, FontSize = 16, VerticalAlignment = WpfVerticalAlignment.Center,
+        });
+        face.Children.Add(label);
+        var item = new ListBoxItem { Content = face, Tag = page };
+        item.SetResourceReference(StyleProperty, "SettingsNavItem");
+        System.Windows.Automation.AutomationProperties.SetName(item, name);
+        _navigation.Items.Add(item);
+        _navigationLabels.Add(label);
+    }
+
+    private void ShowSelectedCategory()
+    {
+        foreach (ListBoxItem item in _navigation.Items)
+            ((UIElement)item.Tag).Visibility = item.IsSelected ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>幅が足りないときは、左の一覧をアイコンだけにして右の内容に幅を回す。名前はツールチップで出す。</summary>
+    private void FitNavigation(double width)
+    {
+        var compact = width < CompactNavigationBelow;
+        _navigation.Width = compact ? CompactNavigationWidth : NavigationWidth;
+        for (var i = 0; i < _navigationLabels.Count; i++)
+        {
+            _navigationLabels[i].Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            ((ListBoxItem)_navigation.Items[i]!).ToolTip = compact ? _navigationLabels[i].Text : null;
+        }
     }
 
     private void ApplyTheme()
@@ -599,12 +656,12 @@ public sealed class SettingsWindow : Window
         };
         card.SetResourceReference(WpfBorder.BackgroundProperty, "SettingsCard");
         card.SetResourceReference(WpfBorder.BorderBrushProperty, "SettingsBorder");
-        return new Popup
+        return new FadingPopup
         {
             Child = new WpfBorder { Padding = new Thickness(12), Child = card },
             PlacementTarget = anchor, Placement = PlacementMode.Bottom,
             HorizontalOffset = -12, VerticalOffset = -8,
-            AllowsTransparency = true, StaysOpen = false,
+            StaysOpen = false,
         };
     }
 
@@ -778,6 +835,8 @@ public sealed class SettingsWindow : Window
             s => s.ClipboardNoteHotkey, v => _settings.ClipboardNoteHotkey = v, _app.TrySetClipboardNoteHotkey,
             () => _app.ClipboardNoteHotkeyError, GlobalNoteHotkey.DefaultClipboardGesture));
 
+        panel.Children.Add(SwitchCard("SettingsEditing", "SettingsWrapLinesWhileEditing",
+            () => _settings.WrapLinesWhileEditing, v => _settings.WrapLinesWhileEditing = v));
         panel.Children.Add(Card("SettingsFolding", null, null, SubRows(
             SwitchRow("TrayTitlePreviewTooltip", () => _settings.ShowTitlePreviewTooltip, v => _settings.ShowTitlePreviewTooltip = v),
             SwitchRow("TrayFoldAnimation", () => _settings.EnableFoldAnimation, v => _settings.EnableFoldAnimation = v),
@@ -792,6 +851,8 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(Card("SettingsHoverButtonDelay", "SettingsHoverButtonDelayHint", hoverDelay));
 
         panel.Children.Add(BuildFileWarningsCard());
+        panel.Children.Add(Card("SettingsExplorerMenu", "SettingsExplorerMenuHint",
+            Switch("SettingsExplorerMenu", () => _app.IsExplorerMenuRegistered, _app.SetExplorerMenu)));
         panel.Children.Add(Card("SettingsExternalFiles", null, null, SubRows(
             SubRow(LocalizationService.T("SettingsExternalFileMinRefreshInterval"), NumberBox(
                 () => _settings.ExternalFile.MinRefreshIntervalMs,

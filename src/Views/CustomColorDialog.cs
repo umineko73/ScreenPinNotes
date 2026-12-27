@@ -66,12 +66,13 @@ public sealed class CustomColorDialog : Window
 
         ControlTheme.Apply(this, settings.IsDarkTheme, dialog: true);
         Title = LocalizationService.T("CustomColorDialogTitle");
+        DialogLayout.ApplyFont(this);
         SizeToContent = SizeToContent.WidthAndHeight;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen;
 
-        var root = new StackPanel { Margin = new Thickness(16), Width = 320 };
+        var root = new StackPanel { Width = 320 };
 
         // 見本の付箋。タイトルバーの有無は元の付箋に合わせる。
         _previewTitle.Text = LocalizationService.T("CustomColorPreviewTitle");
@@ -110,19 +111,13 @@ public sealed class CustomColorDialog : Window
             });
         }
 
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-            Margin = new Thickness(0, 16, 0, 0),
-        };
-        var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+        var ok = DialogLayout.Button(LocalizationService.T("OK"), "AccentButton");
+        ok.IsDefault = true;
         ok.Click += (_, _) => DialogResult = true;
-        buttons.Children.Add(ok);
-        buttons.Children.Add(new Button { Content = LocalizationService.T("Cancel"), IsCancel = true, MinWidth = 80 });
-        root.Children.Add(buttons);
+        var cancel = DialogLayout.Button(LocalizationService.T("Cancel"));
+        cancel.IsCancel = true;
 
-        Content = root;
+        Content = DialogLayout.Build(root, [ok, cancel]);
         Refresh();
     }
 

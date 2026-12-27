@@ -58,4 +58,34 @@ public static class FontCatalog
             }
             catch { return false; }
         })).ToArray());
+
+    /// <summary>選択画面の1行。<see cref="Heading"/> があれば、その行の上に見出しを出す。</summary>
+    public sealed record Row(string Source, string DisplayName, string? Heading, bool IsCurrent);
+
+    /// <summary>
+    /// 選択画面に並べる行を作る。ふだんは、よく使うフォント（最大5つ）を先に出す。
+    /// <paramref name="query"/> があるときは、名前に合うものだけを重複なく並べる。
+    /// </summary>
+    public static Row[] BuildRows(IReadOnlyList<Entry> fonts, IReadOnlyDictionary<string, int> usage,
+        string? current, string? query, string frequentHeading, string allHeading)
+    {
+        Row ToRow(Entry font, string? heading)
+            => new(font.Source, font.DisplayName, heading, string.Equals(font.Source, current, StringComparison.OrdinalIgnoreCase));
+
+        var words = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length > 0)
+            return fonts.Where(f => words.All(w => Contains(f.DisplayName, w) || Contains(f.Source, w)))
+                .Select(f => ToRow(f, null)).ToArray();
+
+        var frequent = fonts.Where(f => usage.GetValueOrDefault(f.Source) > 0)
+            .OrderByDescending(f => usage.GetValueOrDefault(f.Source)).Take(5).ToArray();
+        return frequent.Select((f, i) => ToRow(f, i == 0 ? frequentHeading : null))
+            .Concat(fonts.Select((f, i) => ToRow(f, i == 0 && frequent.Length > 0 ? allHeading : null))).ToArray();
+    }
+
+    // 「ms」で「ＭＳ ゴシック」、「めいりお」で「メイリオ」も見つかるようにする。
+    private static bool Contains(string name, string word)
+        => System.Globalization.CultureInfo.GetCultureInfo("ja-JP").CompareInfo.IndexOf(name, word,
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreWidth |
+            System.Globalization.CompareOptions.IgnoreKanaType) >= 0;
 }

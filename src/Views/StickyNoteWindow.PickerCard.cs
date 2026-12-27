@@ -110,7 +110,7 @@ public partial class StickyNoteWindow
     /// 角の丸いカードに中身を載せたポップアップを作る。影を描くため周りに余白を取るが、
     /// 余白は当たり判定を持たず、外側を押したかどうかはカード（<see cref="PickerCard"/>）で判断する。
     /// </summary>
-    private Popup CreatePickerPopup(UIElement content)
+    private FadingPopup CreatePickerPopup(UIElement content)
     {
         var card = new Border
         {
@@ -124,10 +124,9 @@ public partial class StickyNoteWindow
                 Color = Colors.Black,
             },
         };
-        return new Popup
+        return new FadingPopup
         {
             Child = new Border { Padding = new Thickness(PickerShadowMargin), Child = card },
-            AllowsTransparency = true,
             Placement = PlacementMode.Relative, StaysOpen = false,
         };
     }

@@ -120,6 +120,10 @@
   <data name="Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
+  <data name="FontSearch" xml:space="preserve"><value>Search fonts</value></data>
+  <data name="FontsFrequent" xml:space="preserve"><value>Frequently used</value></data>
+  <data name="FontsAll" xml:space="preserve"><value>All fonts</value></data>
+  <data name="FontsNoMatch" xml:space="preserve"><value>No matching fonts</value></data>
   <data name="FontsLoadFailed" xml:space="preserve">
     <value>Could not load fonts. Please retry.</value>
   </data>
@@ -795,6 +799,11 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="SettingsNoteBorderNoteColor" xml:space="preserve"><value>Note color</value></data>
   <data name="SettingsNoteBorderBlend" xml:space="preserve"><value>Blend</value></data>
   <data name="SettingsIconColor" xml:space="preserve"><value>Icon color</value></data>
+  <data name="SettingsEditing" xml:space="preserve"><value>Editing</value></data>
+  <data name="SettingsWrapLinesWhileEditing" xml:space="preserve"><value>Wrap long lines to the note width (off: scroll sideways)</value></data>
+  <data name="ExplorerMenuOpen" xml:space="preserve"><value>Open with ScreenPinNotes</value></data>
+  <data name="SettingsExplorerMenu" xml:space="preserve"><value>Show "Open with ScreenPinNotes" in the File Explorer menu</value></data>
+  <data name="SettingsExplorerMenuHint" xml:space="preserve"><value>For .md, .markdown, .txt and .log files. On Windows 11 it is under "Show more options". Turn it off before deleting the app.</value></data>
   <data name="SettingsMarkdown" xml:space="preserve"><value>Markdown</value></data>
   <data name="SettingsJoinMarkdownLines" xml:space="preserve"><value>Join consecutive lines into one paragraph</value></data>
   <data name="SettingsMonochromeIcons" xml:space="preserve"><value>Show in monochrome</value></data>

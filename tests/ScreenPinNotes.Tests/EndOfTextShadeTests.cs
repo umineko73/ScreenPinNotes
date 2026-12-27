@@ -91,6 +91,62 @@ public class EndOfTextShadeTests
         }
     }
 
+    // 折り返しは設定で選ぶ。編集中に切り替えても、帯は折り返した最後の行の下に付いてくる。
+    [WpfFact]
+    public void WrappingIsOptionalAndTheShadeFollowsTheWrappedText()
+    {
+        var text = string.Concat(Enumerable.Repeat("折り返すくらいの長い行です。", 8));
+        var window = CreateWindow(text, out var temp);
+        var settings = App.Current.Settings;
+        using (temp)
+        {
+            try
+            {
+                Assert.False(new AppSettings().WrapLinesWhileEditing);
+                Edit(window);
+                var shade = Find<Border>(window, "EndOfTextShade");
+                var box = Find<TextBox>(window, "BodyEditBox");
+                Assert.Equal(1, box.LineCount);
+                var oneLine = shade.Margin.Top;
+                box.Select(5, 3);
+
+                settings.WrapLinesWhileEditing = true;
+                Apply();
+                Assert.True(box.LineCount > 2);
+                Assert.Equal(0, box.HorizontalOffset);
+                Assert.Equal((5, 3), (box.SelectionStart, box.SelectionLength));
+                Assert.Equal(box.GetRectFromCharacterIndex(text.Length, true).Bottom, shade.Margin.Top, 1);
+                Assert.True(shade.Margin.Top > oneLine);
+
+                // 幅を狭めると行が増え、帯も下がる。
+                var wrapped = shade.Margin.Top;
+                window.Width = 260;
+                window.UpdateLayout();
+                Drain();
+                Assert.True(shade.Visibility == Visibility.Collapsed || shade.Margin.Top > wrapped);
+
+                settings.WrapLinesWhileEditing = false;
+                Apply();
+                Assert.Equal(1, box.LineCount);
+                Assert.Equal(oneLine, shade.Margin.Top, 1);
+                Assert.Equal(text, box.Text);
+            }
+            finally { settings.WrapLinesWhileEditing = false; window.Close(); }
+        }
+
+        void Drain() => window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        void Apply() { window.RefreshSettings(); window.UpdateLayout(); Drain(); }
+    }
+
+    [Theory]
+    [InlineData("ja", "編集", "長い行を付箋の幅で折り返す（オフなら横にスクロール）")]
+    [InlineData("en", "Editing", "Wrap long lines to the note width (off: scroll sideways)")]
+    public void WrappingSettingIsLocalized(string language, string section, string label)
+    {
+        Assert.Equal(section, LocalizationService.T("SettingsEditing", language));
+        Assert.Equal(label, LocalizationService.T("SettingsWrapLinesWhileEditing", language));
+    }
+
     private static StickyNoteWindow CreateWindow(string content, out TempDataDirectory temp)
     {
         WpfApplicationFixture.Ensure();

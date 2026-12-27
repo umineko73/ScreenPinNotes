@@ -51,7 +51,7 @@ public partial class StickyNoteWindow
 
     private const int ColorColumns = 11;
 
-    private Popup BuildColorPopup()
+    private FadingPopup BuildColorPopup()
     {
         var panel = new WrapPanel { Width = ColorColumns * (PickerCell + PickerCellGap * 2) };
         _colorPanel = panel;
@@ -258,7 +258,7 @@ public partial class StickyNoteWindow
             }
         }
         var fontButton = MakeButton("Aa", LocalizationService.T("FontTooltip"),
-            () => RunQuickAction(() => OpenFontPicker(CursorOnScreen())));
+            () => RunQuickAction(() => OpenFontPicker(CursorOnScreen(), null)));
         fontButton.Width = 24;
         panel.Children.Add(fontButton);
         iconButton = MakeButton(UiIcons.Emoji, LocalizationService.T("IconTooltip"),
@@ -278,100 +278,5 @@ public partial class StickyNoteWindow
         border.Background = PopupBackgroundBrush();
         border.SetValue(TextElement.ForegroundProperty, PopupForegroundBrush());
         return border;
-    }
-    // ─── フォントピッカー ────────────────────────────────────────
-
-    private Popup BuildFontPopup()
-    {
-        var listBox = new WpfListBox
-        {
-            Width = 300, Height = 360,
-            BorderThickness = new Thickness(0),
-            Background = PopupBackgroundBrush(),
-            Foreground = PopupForegroundBrush(),
-            DisplayMemberPath = "DisplayName",
-            FontFamily = new WpfFontFamily("Yu Gothic UI"),
-            FontSize = 13,
-        };
-        listBox.Resources["SettingsSurface"] = PopupBackgroundBrush();   // スクロールバーの地
-        VirtualizingPanel.SetIsVirtualizing(listBox, true);
-        VirtualizingPanel.SetVirtualizationMode(listBox, VirtualizationMode.Recycling);
-        var status = new TextBlock { Margin = new Thickness(6), TextWrapping = TextWrapping.Wrap };
-        var retry = new WpfButton { Content = LocalizationService.T("Retry"), Visibility = Visibility.Collapsed };
-        var panel = new StackPanel();
-        panel.Children.Add(status);
-        panel.Children.Add(retry);
-        panel.Children.Add(listBox);
-        var popup = new Popup
-        {
-            Child = new Border { Background = PopupBackgroundBrush(), BorderBrush = PopupBorderBrush(),
-                BorderThickness = new Thickness(1), CornerRadius = UiPalette.FlyoutRadius,
-                Padding = new Thickness(4), Child = panel },
-            AllowsTransparency = true, Placement = PlacementMode.Bottom, StaysOpen = false,
-        };
-        bool updating = false;
-        bool loading = false;
-        FontCatalog.Entry[]? current = null;
-
-        void ShowFonts(FontCatalog.Entry[] entries)
-        {
-            updating = true;
-            try
-            {
-                var frequent = entries.Where(f => Settings.FontUsage.GetValueOrDefault(f.Source) > 0)
-                    .OrderByDescending(f => Settings.FontUsage.GetValueOrDefault(f.Source)).Take(5).ToArray();
-                var rows = frequent.Select(f => new FontCatalog.Entry(f.Source, "★ " + f.DisplayName))
-                    .Concat(entries).ToArray();
-                listBox.ItemsSource = rows;
-                listBox.SelectedIndex = -1;
-                // The picker always opens at its first row, even after a prior selection.
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (listBox.Items.Count > 0)
-                        listBox.ScrollIntoView(listBox.Items[0]);
-                }, System.Windows.Threading.DispatcherPriority.Loaded);
-                status.Text = "";
-                status.Visibility = Visibility.Collapsed;
-            }
-            finally { updating = false; }
-        }
-        async Task Load()
-        {
-            if (loading) return;
-            if (current != null) { ShowFonts(current); return; }
-            loading = true;
-            status.Visibility = Visibility.Visible;
-            status.Text = LocalizationService.T("FontsLoading");
-            retry.Visibility = Visibility.Collapsed;
-            try
-            {
-                // Show names immediately; symbol metadata inspection never blocks the first list.
-                current = await FontCatalog.LoadAsync();
-                ShowFonts(current);
-                current = await FontCatalog.FilterAsync(current);
-                ShowFonts(current);
-            }
-            catch (Exception ex)
-            {
-                status.Visibility = Visibility.Visible;
-                status.Text = LocalizationService.T("FontsLoadFailed");
-                retry.Visibility = Visibility.Visible;
-                ErrorReporter.ReportNonFatal("Load installed fonts", ex);
-            }
-            finally { loading = false; }
-        }
-        listBox.SelectionChanged += (_, _) =>
-        {
-            if (updating || listBox.SelectedItem is not FontCatalog.Entry font) return;
-            ViewModel.FontFamily = font.Source;
-            var count = Settings.FontUsage.GetValueOrDefault(font.Source);
-            Settings.FontUsage[font.Source] = (int)Math.Min(int.MaxValue, (long)Math.Max(0, count) + 1);
-            _storage.SaveSettings(Settings);
-            popup.IsOpen = false;
-            RequestSave();
-        };
-        popup.Opened += async (_, _) => await Load();
-        retry.Click += async (_, _) => { current = null; await Load(); };
-        return popup;
     }
 }

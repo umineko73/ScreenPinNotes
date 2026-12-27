@@ -60,7 +60,8 @@
                         </ToggleButton>
                         <ContentPresenter x:Name="SelectionContent" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" Margin="10,0,30,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
                         <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" Margin="5,2,30,2" BorderThickness="0" VerticalContentAlignment="Center" IsReadOnly="{TemplateBinding IsReadOnly}"/>
-                        <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+                        <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                               PopupAnimation="{Binding Path=(SystemParameters.ClientAreaAnimation), Converter={x:Static services:PopupMotionConverter.Instance}}">
                             <Border Background="{DynamicResource SettingsCard}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="{x:Static services:UiPalette.FlyoutRadius}" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Padding="4">
                                 <ScrollViewer CanContentScroll="True"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
                             </Border>
@@ -114,7 +115,7 @@
                     <Grid Background="Transparent" Width="44" Height="24">
                         <Border x:Name="Track" CornerRadius="10" Width="40" Height="20"
                                 Background="Transparent" BorderBrush="{DynamicResource SettingsSwitchOff}" BorderThickness="1"/>
-                        <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{DynamicResource SettingsSwitchOff}"
+                        <Ellipse x:Name="Knob" services:Motion.SlideWithSwitch="True" Width="12" Height="12" Fill="{DynamicResource SettingsSwitchOff}"
                                  HorizontalAlignment="Left" Margin="8,0,0,0"/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -133,6 +134,62 @@
                             <Setter TargetName="Track" Property="BorderThickness" Value="2"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- 設定の左の一覧。選んだ行には Windows 11 の設定と同じく、左端に短い線を出す。 -->
+    <Style x:Key="SettingsNavItem" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="Height" Value="38"/>
+        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="FocusVisualStyle">
+            <Setter.Value>
+                <Style>
+                    <Setter Property="Control.Template">
+                        <Setter.Value>
+                            <ControlTemplate>
+                                <Border BorderBrush="{DynamicResource SettingsText}" BorderThickness="2" CornerRadius="{x:Static services:UiPalette.ControlRadius}"/>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Surface" Background="{DynamicResource SettingsDivider}" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Opacity="0"/>
+                        <Border x:Name="Mark" Background="{DynamicResource SettingsAccent}" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                        <ContentPresenter Margin="14,0,12,0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.6"/></Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Surface" Property="Opacity" Value="1"/>
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- 付箋一覧の行。WPF の既定は乗せた・選んだ行を明るい水色で塗り、ダークの白い文字が読めなくなる。 -->
+    <Style x:Key="NoteListRow" TargetType="ListViewItem">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Hover" Background="{DynamicResource SettingsHover}" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Opacity="0"/>
+                        <Border x:Name="Selection" Background="{DynamicResource SettingsAccent}" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Opacity="0"/>
+                        <GridViewRowPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="1"/></Trigger>
+                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Selection" Property="Opacity" Value="0.22"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

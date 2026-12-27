@@ -179,14 +179,14 @@ public partial class StickyNoteWindow
     /// </summary>
     private IReadOnlyList<FrameworkElement> BuildFileChipMenuItems()
     {
-        _openFileChipItem = new MenuItem { Header = LocalizationService.T("FileChipOpen") };
+        _openFileChipItem = new MenuItem { Header = LocalizationService.T("FileChipOpen"), Icon = MenuIcon(UiIcons.OpenFile) };
         _openFileChipItem.Click += (_, _) => WithContextMenuFileChip(c => OpenDroppedFile(c.Path, c.IsFolder));
 
-        _openFileChipWithItem = new MenuItem { Header = LocalizationService.T("FileChipOpenWith") };
+        _openFileChipWithItem = new MenuItem { Header = LocalizationService.T("FileChipOpenWith"), Icon = MenuIcon(UiIcons.OpenWith) };
         _openFileChipWithItem.Click += (_, _) => WithContextMenuFileChip(c => OpenDroppedFileWith(c.Path));
 
         // .drawio などの図面を置いたときだけ出す。
-        _editChipInDrawioItem = new MenuItem { Header = LocalizationService.T("EditInDrawio") };
+        _editChipInDrawioItem = new MenuItem { Header = LocalizationService.T("EditInDrawio"), Icon = MenuIcon(UiIcons.Edit) };
         _editChipInDrawioItem.Click += (_, _) => WithContextMenuFileChip(c => EditInDrawio(c.Path));
 
         _fileChipMenuSeparator = new Separator();

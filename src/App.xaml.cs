@@ -130,18 +130,27 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
         var instanceKey = ResolveInstanceKey();
         var mutexName = "ScreenPinNotes.SingleInstance." + instanceKey;
+        var openPath = OpenRequest.ParsePath(e.Args);
         _showAllMessage = RegisterWindowMessage("ScreenPinNotes.ShowAll." + instanceKey);
 
         _instanceMutex = new Mutex(initiallyOwned: true, mutexName, out bool isFirstInstance);
         if (!isFirstInstance)
         {
-            // 既に起動済み。既存インスタンスに全表示を依頼して自分は終了する
-            PostMessage(HWND_BROADCAST, _showAllMessage, 0, 0);
+            // 既に起動済み。開くファイルを渡すか、全表示を依頼して、自分は終了する
+            if (openPath == null || !OpenRequest.TrySend(OpenRequest.PipeName(instanceKey), openPath))
+                PostMessage(HWND_BROADCAST, _showAllMessage, 0, 0);
             _instanceMutex.Dispose();
             _instanceMutex = null;
             Shutdown();
             return;
         }
+
+        // メニューとツールチップの出入りも、Windows の「アニメーション効果」に合わせる。
+        Motion.ApplyToMenus(Resources);
+        SystemParameters.StaticPropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(SystemParameters.ClientAreaAnimation)) Motion.ApplyToMenus(Resources);
+        };
 
         // ログオフ・シャットダウン時にデバウンス待ちの変更を取りこぼさない。
         // ここで閉じられるウィンドウは「ユーザーが個別に閉じた」わけではないので、
@@ -196,6 +205,17 @@ public partial class App : System.Windows.Application, INoteWindowHost
         ForgetLastActiveNote();
 
         StartReminderTimer();
+        if (openPath != null)
+        {
+            // エクスプローラーから起動されると、そのフォルダが作業フォルダになる。
+            // つかんだままだと、常駐中にフォルダを消したり名前を変えたりできない。
+            Environment.CurrentDirectory = AppContext.BaseDirectory;
+            Dispatcher.BeginInvoke(() => OpenExternalFile(openPath));
+        }
+        _ = OpenRequest.ListenAsync(OpenRequest.PipeName(instanceKey),
+            path => Dispatcher.BeginInvoke(() => OpenExternalFile(path)), _openRequests.Token);
+        try { RefreshExplorerMenu(); }
+        catch (Exception ex) { ErrorReporter.ReportNonFatal("Refresh Explorer menu", ex); }
     }
 
     /// <summary>
@@ -598,6 +618,22 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
     public bool IsStartupRegistered => StartupService.IsRegistered;
 
+    private readonly CancellationTokenSource _openRequests = new();
+    private readonly ExplorerMenu _explorerMenu = new();
+
+    public bool IsExplorerMenuRegistered => _explorerMenu.IsRegistered;
+
+    /// <summary>エクスプローラーの右クリックに「ScreenPinNotesで開く」を出すか。</summary>
+    public void SetExplorerMenu(bool enabled)
+    {
+        if (enabled) _explorerMenu.Register(Environment.ProcessPath!, LocalizationService.T("ExplorerMenuOpen"));
+        else _explorerMenu.Unregister();
+    }
+
+    /// <summary>表示言語を変えたときや exe を移したときに、登録済みの項目を合わせ直す。</summary>
+    private void RefreshExplorerMenu()
+        => _explorerMenu.Refresh(Environment.ProcessPath!, LocalizationService.T("ExplorerMenuOpen"));
+
     public void ApplySettingsFromSettingsWindow() => ApplySettingsChange();
 
     public void SelectNotesRootFromSettings() => SelectNotesRootFromTray();
@@ -640,6 +676,8 @@ public partial class App : System.Windows.Application, INoteWindowHost
         }
         foreach (var win in _windows)
             win.RefreshSettings();
+        // 本当に起動しているときだけ。テストから利用者の登録を書き換えない。
+        if (_ipcWindow != null) RefreshExplorerMenu();
     }
 
     /// <summary>
@@ -1084,6 +1122,30 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
     private const long MaxExternalNoteFileSizeBytes = 20 * 1024 * 1024; // 20 MB
 
+    /// <summary>
+    /// エクスプローラーから頼まれたファイルを開く。同じファイルの付箋がもうあれば、
+    /// 増やさずにそれを見せる。
+    /// </summary>
+    internal void OpenExternalFile(string filePath)
+    {
+        if (Exiting || !File.Exists(filePath)) return;
+        if (_windows.Any(w => !w.IsEnabled))
+        {
+            // 書き出しや取り込みの最中は付箋を増やせない。終わるまで待つ。
+            var retry = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            retry.Tick += (_, _) => { retry.Stop(); OpenExternalFile(filePath); };
+            retry.Start();
+            return;
+        }
+
+        StickyNoteWindow? Find() => _windows.FirstOrDefault(w =>
+            string.Equals(w.ViewModel.Model.ExternalContentPath, Path.GetFullPath(filePath), StringComparison.OrdinalIgnoreCase));
+        if (Find() == null) AddExternalFileNote(filePath);
+        if (Find() is not { } window) return; // 大きすぎて開かなかった
+        RevealForReminder(window, bringToFront: true);
+        window.Activate();
+    }
+
     public void AddExternalFileNote(string filePath)
     {
         if (Exiting) return; // chosen in a dialog that was still open when the app was told to exit
@@ -1514,6 +1576,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
         if (_instanceMutex != null)
             FlushAndSave();
 
+        _openRequests.Cancel();
         _trayIcon?.Dispose();
         _ipcWindow?.Dispose();
         _newNoteHotkey?.Dispose();

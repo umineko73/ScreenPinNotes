@@ -36,7 +36,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            foreach (var group in Descendants<Expander>(window).ToArray()) group.IsExpanded = true;
+            ShowAllCategories(window);
             window.UpdateLayout();
             var box = Descendants<TextBox>(window).Single(b => b.Name == "HoverButtonDelayBox");
             Assert.Equal("500", box.Text);
@@ -58,7 +58,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            foreach (var group in Descendants<Expander>(window).ToArray()) group.IsExpanded = true;
+            ShowAllCategories(window);
             window.UpdateLayout();
             var toggle = Descendants<CheckBox>(window).Single(c =>
                 c.Content is TextBlock label && label.Text == LocalizationService.T("SkipRegisteredFileWarnings"));
@@ -70,8 +70,9 @@ public class SettingsWindowTests
         finally { window.Close(); }
     }
 
+    // 左で選んだ分類だけを右に出す。設定の名前はウィンドウのタイトルにだけ出し、本文では繰り返さない。
     [WpfFact]
-    public void CategoriesCanBeOpenedIndependently()
+    public void Navigation_ShowsOnlyTheSelectedCategory()
     {
         var app = (App)WpfApplicationFixture.Ensure();
         var window = new SettingsWindow(new AppSettings(), app);
@@ -79,17 +80,68 @@ public class SettingsWindowTests
         {
             window.Show();
             window.UpdateLayout();
-            var categories = Descendants<Expander>(window).ToArray();
-            Assert.Equal(4, categories.Length);
-            Assert.True(categories[0].IsExpanded);
-            Assert.All(categories.Skip(1), category => Assert.False(category.IsExpanded));
-            categories[1].IsExpanded = true;
-            categories[0].IsExpanded = false;
-            window.UpdateLayout();
-            Assert.True(((FrameworkElement)categories[1].Content).IsVisible);
-            Assert.False(((FrameworkElement)categories[0].Content).IsVisible);
+            var navigation = Navigation(window);
+            Assert.Equal(4, navigation.Items.Count);
+            Assert.Equal(0, navigation.SelectedIndex);
+            for (var i = 0; i < navigation.Items.Count; i++)
+            {
+                navigation.SelectedIndex = i;
+                window.UpdateLayout();
+                var shown = Assert.Single(Pages(window), page => page.IsVisible);
+                Assert.Same(((ListBoxItem)navigation.Items[i]).Tag, shown);
+                Assert.Contains(Descendants<TextBlock>(shown), t => t.Text == LocalizationService.T((string)shown.Tag));
+                Assert.DoesNotContain(Descendants<TextBlock>(window), t => t.IsVisible && t.Text == window.Title);
+            }
         }
         finally { window.Close(); }
+    }
+
+    // 狭いときは一覧をアイコンだけにする。どの分類でも、カードが窓の中に収まり、右端がそろう。
+    [WpfTheory]
+    [InlineData(560, "ja", true)]
+    [InlineData(560, "en", true)]
+    [InlineData(880, "ja", false)]
+    [InlineData(880, "en", false)]
+    public void Navigation_CollapsesToIconsWhenNarrow(double width, string language, bool compact)
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var previousLanguage = app.Settings.Language;
+        app.Settings.Language = language;
+        var window = new SettingsWindow(new AppSettings { Language = language }, app) { Width = width, Height = 700 };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var navigation = Navigation(window);
+            var rights = new List<double>();
+            var scrolled = new List<bool>();
+            foreach (ListBoxItem item in navigation.Items)
+            {
+                var name = System.Windows.Automation.AutomationProperties.GetName(item);
+                Assert.False(string.IsNullOrEmpty(name));
+                Assert.Equal(compact ? name : null, item.ToolTip);
+                var label = Descendants<TextBlock>(item).Single(t => t.Text == name);
+                Assert.Equal(!compact, label.IsVisible);
+
+                item.IsSelected = true;
+                window.UpdateLayout();
+                var page = (ScrollViewer)item.Tag;
+                var content = (FrameworkElement)page.Content;
+                scrolled.Add(page.ComputedVerticalScrollBarVisibility == Visibility.Visible);
+                rights.Add(content.TranslatePoint(new Point(content.ActualWidth, 0), window).X);
+                // 操作部品に押されて、見出しの幅が無くなっていない。
+                foreach (var text in Descendants<TextBlock>(page).Where(t => t.IsVisible && t.TextWrapping == TextWrapping.Wrap && t.Text.Length > 0))
+                    Assert.True(text.ActualWidth >= 60 || text.ActualHeight < 24, $"{width} {name}: {text.Text} ({text.ActualWidth})");
+            }
+            Assert.Contains(true, scrolled);
+            Assert.Contains(false, scrolled);
+            Assert.All(rights, right => Assert.Equal(rights[0], right, 1));
+        }
+        finally
+        {
+            window.Close();
+            app.Settings.Language = previousLanguage;
+        }
     }
 
     // 選択欄は今の設定を選んだ状態で開く。一覧に無い音（settings.json に書いたパスなど）も消さずに見せる。
@@ -104,7 +156,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             window.UpdateLayout();
             var picker = Descendants<ComboBox>(window).Single(c => c.Name == "ReminderSoundPicker");
             Assert.Equal(sound, ((ComboBoxItem)picker.SelectedItem).Tag);
@@ -128,7 +180,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             var image = Descendants<Image>(window).Single(i => i.Name == "DefaultIconImage");
             Assert.NotNull(image.Source);
             Assert.True(image.ActualWidth > 0);
@@ -148,7 +200,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             var swatches = Descendants<StackPanel>(window).Single(p => p.Name == "DefaultColorSwatches");
             var buttons = Descendants<Button>(swatches).ToArray();
             Assert.Equal(22, buttons.Length);
@@ -171,7 +223,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             var picker = Descendants<ComboBox>(window).Single(c => c.Name == "ColorPalettePicker");
             Assert.Equal(NoteAppearance.Palettes.Count, picker.Items.Count);
             Assert.Equal(NoteAppearance.PaletteClassic, ((ComboBoxItem)picker.SelectedItem).Tag);
@@ -208,7 +260,7 @@ public class SettingsWindowTests
         {
             Assert.Equal(expectedDark, settings.IsDarkTheme);
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             var picker = Descendants<ComboBox>(window).Single(combo =>
                 combo.Items.Cast<object>().Any(item => item is ComboBoxItem { Tag: AppSettings.ThemeSystem }));
             Assert.Equal(3, picker.Items.Count);
@@ -245,7 +297,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             Assert.DoesNotContain(Descendants<Button>(window), b => Equals(b.Content, LocalizationService.T("HotkeyApply")));
             Assert.Contains(Descendants<Button>(window), b => Equals(b.ToolTip, LocalizationService.T("HotkeyDefault")));
             Assert.Contains(Descendants<Button>(window), b => Equals(b.ToolTip, LocalizationService.T("HotkeyDisable")));
@@ -275,7 +327,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             window.UpdateLayout();
             var pickers = Descendants<ComboBox>(window).ToArray();
             Assert.Equal(13, pickers.Length);
@@ -350,7 +402,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             window.UpdateLayout();
 
             // 0 の次が 2 なのは角の丸みの欄だけ
@@ -385,7 +437,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             window.UpdateLayout();
             var picker = Descendants<ComboBox>(window).Single(combo =>
                 combo.Items.Cast<object>().Any(item =>
@@ -415,7 +467,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             window.UpdateLayout();
 
             var toggle = Descendants<CheckBox>(window).Single(box =>
@@ -452,7 +504,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             window.UpdateLayout();
 
             var placement = Descendants<ComboBox>(window).Single(combo =>
@@ -495,7 +547,7 @@ public class SettingsWindowTests
         try
         {
             window.Show();
-            ExpandCategories(window);
+            ShowAllCategories(window);
             window.UpdateLayout();
 
             var picker = Descendants<ComboBox>(window).Single(combo =>
@@ -525,7 +577,7 @@ public class SettingsWindowTests
             try
             {
                 window.Show();
-                ExpandCategories(window);
+                ShowAllCategories(window);
                 var picker = Descendants<ComboBox>(window).Single(c => c.Name == "DefaultFontPicker");
                 var deadline = DateTime.UtcNow.AddSeconds(30);
                 while (picker.Items.Count < 2 && DateTime.UtcNow < deadline)
@@ -543,12 +595,19 @@ public class SettingsWindowTests
         }
     }
 
-    private static void ExpandCategories(Window window)
+    /// <summary>すべての分類を同時に出し、どの設定も探せるようにする。</summary>
+    private static void ShowAllCategories(Window window)
     {
         window.UpdateLayout();
-        foreach (var category in Descendants<Expander>(window)) category.IsExpanded = true;
+        foreach (var page in Pages(window)) page.Visibility = Visibility.Visible;
         window.UpdateLayout();
     }
+
+    private static ListBox Navigation(Window window) =>
+        Descendants<ListBox>(window).Single(list => list.Name == "SettingsNavigation");
+
+    private static ScrollViewer[] Pages(Window window) =>
+        Navigation(window).Items.Cast<ListBoxItem>().Select(item => (ScrollViewer)item.Tag).ToArray();
 
     private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
     {

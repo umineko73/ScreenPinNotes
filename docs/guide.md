@@ -22,6 +22,7 @@ Title bar visibility and collapse/expand are independent settings.
 - Image-only notes show their image path in single-line mode. Narrow notes retain the end, such as `…/photos/image.png`.
 - An empty title falls back to the body. A title you enter takes priority.
 - Editing shows Markdown source and an *Editing* label. The label moves above the horizontal scrollbar when it appears. Edit width and height are remembered separately from view mode.
+- Long lines scroll sideways while editing. Turn on **Wrap long lines to the note width** under **Settings → Behavior → Editing** to wrap them instead. Wrapping is only visual; no line breaks are added to the text.
 - While editing, the area below the last line is shaded slightly darker so you can see where the text ends. Text that fills the box leaves nothing to shade.
 - Expanding a note temporarily brings it above pinned notes while you work with it. Switching to another window or collapsing the note ends this temporary raise without changing its pin setting.
 
@@ -101,7 +102,7 @@ Icon and color palettes appear in front of notes. Click the same editing toolbar
 | Image | The body menu gains image actions at the top (image size, fit the note to this image, detach or delete it). Everything else in the menu stays available |
 | Shared by title and body | Hide title bar, opacity, reminders, edit lock, duplicate, hide, delete |
 
-Use the mini toolbar for colors, fonts, and icons. Unavailable actions are disabled or hidden.
+Use the mini toolbar for colors, fonts, and icons. The font list shows each name in its own typeface and can be filtered by name (`↑` `↓` to move, `Enter` to choose). Items you cannot use at the moment are not shown (for example, **Copy** with no text selected, or **Delete** while the note is locked).
 
 **Duplicate note** creates a copy with the same body, appearance, and pasted images, slightly offset from the original. Reminders are not copied. **Hide** keeps the note; **Delete** removes it. After deleting, **Undo** appears at the bottom of the screen for 8 seconds and restores the note with its position, content, and images. Deleted notes stay in the `trash` folder of the storage folder for 7 days. Edit lock restricts body/title editing and deletion, while appearance, position, and checklist completion remain adjustable.
 
@@ -172,6 +173,8 @@ Click a Windows notification to open the note list. Simultaneous reminders share
 
 Change how long the flashing and the sound last under **Settings → Behavior → Flash and sound length (seconds)** (30 by default, 1-600). Clicking the note or pressing a key stops both right away. When the alert window is shown, closing it stops the sound.
 
+Turning off **Animation effects** in Windows (**Settings → Accessibility → Visual effects**) also turns off motion in the app, such as collapsing notes and opening menus. Reminders and update notices then stay lit for the same length of time instead of flashing.
+
 The app must be running in the tray. Missed reminders are delivered once on restart or resume. Windows notification settings control the notification banner and its own sound.
 
 ## Tray, settings, and external files
@@ -186,6 +189,7 @@ The app must be running in the tray. Missed reminders are delivered once on rest
 | Hidden notes | Restore individually hidden notes; Show all does not restore them |
 | Settings | New-note defaults, theme, language, note appearance, startup (including starting with notes hidden in the tray), taskbar/tray behavior, external file refresh/tail behavior, and storage |
 | Open external file as note | Display `.md` / `.txt` / `.log` read-only and follow file changes (minimum refresh interval and periodic check interval configurable in Settings; the periodic check also catches changes on network shares that send no change notifications) |
+| Open from File Explorer | Turn on **Show "Open with ScreenPinNotes" in the File Explorer menu** under **Settings > Behavior** (off by default) to open `.md` / `.markdown` / `.txt` / `.log` files as external notes from their right-click menu. If a note for the file already exists, it is brought to the front. On Windows 11 the item is under **Show more options**. Turn it off before deleting the app |
 | New note from clipboard | Create a note from the clipboard's text, image, or copied image files (images are copied into the note) |
 
 ![The settings window](settings-en.png)

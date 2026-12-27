@@ -21,27 +21,32 @@
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="White">
-    <StackPanel Margin="24">
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-            <Image x:Name="AppIconImage" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center"/>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="ScreenPinNotes" FontSize="18" FontWeight="Bold"/>
-                <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource SettingsMuted}"/>
+        FontFamily="Yu Gothic UI" FontSize="13">
+    <DockPanel>
+        <!-- 下の帯は DialogLayout と同じ形。 -->
+        <Border x:Name="DialogFooter" DockPanel.Dock="Bottom" Padding="20,12" BorderThickness="0,1,0,0"
+                Background="{DynamicResource SettingsFooter}" BorderBrush="{DynamicResource SettingsDivider}">
+            <Button x:Name="CloseButton" MinWidth="96" Height="32" Padding="14,0" HorizontalAlignment="Right"
+                    Style="{DynamicResource AccentButton}" IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
+        </Border>
+        <StackPanel Margin="20,20,20,16">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                <Image x:Name="AppIconImage" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="ScreenPinNotes" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource SettingsMuted}"/>
+                </StackPanel>
             </StackPanel>
+
+            <TextBlock x:Name="DescriptionText" Margin="0,0,0,12" TextWrapping="Wrap"/>
+            <TextBlock Text="Copyright (C) 2026 umineko73" Margin="0,0,0,4"/>
+            <TextBlock x:Name="LicenseText" Margin="0,0,0,12" TextWrapping="Wrap"/>
+
+            <TextBlock>
+                <Hyperlink x:Name="RepoLink" Foreground="{DynamicResource SettingsAccent}" RequestNavigate="RepoLink_RequestNavigate">
+                    https://github.com/umineko73/ScreenPinNotes
+                </Hyperlink>
+            </TextBlock>
         </StackPanel>
-
-        <TextBlock x:Name="DescriptionText" Margin="0,0,0,12" TextWrapping="Wrap"/>
-        <TextBlock Text="Copyright (C) 2026 umineko73" Margin="0,0,0,4"/>
-        <TextBlock x:Name="LicenseText" Margin="0,0,0,12" TextWrapping="Wrap"/>
-
-        <TextBlock Margin="0,0,0,20">
-            <Hyperlink x:Name="RepoLink" Foreground="{DynamicResource SettingsAccent}" RequestNavigate="RepoLink_RequestNavigate">
-                https://github.com/umineko73/ScreenPinNotes
-            </Hyperlink>
-        </TextBlock>
-
-        <Button x:Name="CloseButton" Width="88" HorizontalAlignment="Right"
-                IsDefault="True" IsCancel="True" Click="CloseButton_Click"/>
-    </StackPanel>
+    </DockPanel>
 </Window>

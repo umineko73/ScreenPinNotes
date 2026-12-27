@@ -41,6 +41,7 @@ public sealed class UndoToast : Window
     /// <summary>いま出ている通知。無ければ null。</summary>
     internal static UndoToast? Current => _current;
     private readonly DispatcherTimer _timer = new() { Interval = Duration };
+    private bool _dismissing;
 
     internal WpfButton ActionButton { get; }
 
@@ -48,7 +49,6 @@ public sealed class UndoToast : Window
     {
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
-        Background = Brushes.Transparent;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         ShowActivated = false;
@@ -57,6 +57,9 @@ public sealed class UndoToast : Window
         FontFamily = new System.Windows.Media.FontFamily("Yu Gothic UI");
         FontSize = 13;
         ControlTheme.Apply(this, dark, dialog: true);
+        // 配色を当てると窓の地も塗られるので、そのあとで透かす。塗ったままだと、
+        // カードの周りの影の余白が四角く見える。
+        Background = Brushes.Transparent;
 
         var foreground = new WpfSolidBrush(UiPalette.For(dark).Text);
         var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -72,8 +75,8 @@ public sealed class UndoToast : Window
         ActionButton.SetResourceReference(StyleProperty, "AccentButton");
         ActionButton.Click += (_, _) =>
         {
-            Close();
-            action();
+            Dismiss();
+            action(); // 消えるのを待たずに取り消す
         };
         row.Children.Add(ActionButton);
         var close = new WpfButton
@@ -82,7 +85,7 @@ public sealed class UndoToast : Window
             Width = 30, Height = 30, Margin = new Thickness(6, 0, 0, 0),
             Background = Brushes.Transparent, ToolTip = LocalizationService.T("Close"),
         };
-        close.Click += (_, _) => Close();
+        close.Click += (_, _) => Dismiss();
         row.Children.Add(close);
 
         Content = new Border
@@ -97,10 +100,18 @@ public sealed class UndoToast : Window
             Child = row,
         };
 
-        _timer.Tick += (_, _) => Close();
-        Loaded += (_, _) => PlaceAtBottomOfWorkArea();
+        _timer.Tick += (_, _) => Dismiss();
+        Loaded += (_, _) =>
+        {
+            PlaceAtBottomOfWorkArea();
+            Motion.Animate((UIElement)Content, OpacityProperty, 0, 1, Motion.Normal);
+        };
         MouseEnter += (_, _) => _timer.Stop();
-        MouseLeave += (_, _) => { _timer.Stop(); _timer.Start(); };
+        MouseLeave += (_, _) =>
+        {
+            _timer.Stop();
+            if (!_dismissing) _timer.Start();
+        };
         Closed += (_, _) =>
         {
             _timer.Stop();
@@ -122,6 +133,18 @@ public sealed class UndoToast : Window
         toast.Show();
         toast._timer.Start();
         return toast;
+    }
+
+    /// <summary>薄れて消える。消えかけの通知は押せず、もう「いま出ている通知」でもない。</summary>
+    private void Dismiss()
+    {
+        if (_dismissing) return;
+        _dismissing = true;
+        _timer.Stop();
+        if (ReferenceEquals(_current, this)) _current = null;
+        var content = (UIElement)Content;
+        content.IsHitTestVisible = false;
+        Motion.Animate(content, OpacityProperty, null, 0, Motion.Normal, Close);
     }
 
     /// <summary>マウスのある画面の作業領域の下中央（タスクバーの上）。</summary>
