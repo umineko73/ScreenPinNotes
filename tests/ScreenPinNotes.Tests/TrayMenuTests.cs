@@ -40,7 +40,7 @@ public class TrayMenuTests
         var app = (App)WpfApplicationFixture.Ensure();
         var menu = TrayMenu.Build(app.BuildTrayMenuEntries(), dark);
 
-        Assert.Equal(dark ? Color.FromRgb(31, 41, 55) : Colors.White, ((SolidColorBrush)menu.Background).Color);
+        Assert.Equal(UiPalette.For(dark).Card, ((SolidColorBrush)menu.Background).Color);
         Assert.Same(menu.Resources["NoteMenuItemStyle"], menu.Resources[typeof(MenuItem)]);
 
         var items = menu.Items.OfType<MenuItem>().ToList();
@@ -50,6 +50,29 @@ public class TrayMenuTests
         Assert.All(items.Where(item => !Equals(item.Header, LocalizationService.T("TrayHiddenNotes"))),
             item => Assert.IsType<TextBlock>(item.Icon));
         Assert.Contains(menu.Items.OfType<Separator>(), _ => true);
+    }
+
+    // メニューの中の区切り線は、型ではなく MenuItem.SeparatorStyleKey のスタイルを使う。
+    // 描かれた線の色まで見ないと、標準の明るい線に戻っていても気づけない。
+    [WpfTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TrayMenu_SeparatorIsDrawnInTheBorderColor(bool dark)
+    {
+        WpfApplicationFixture.Ensure();
+        var separator = new Separator();
+        var menu = TrayMenu.Build([new TrayMenuEntry("x", () => { }, UiIcons.Add)], dark);
+        menu.Items.Add(separator);
+        menu.StaysOpen = true;
+        menu.IsOpen = true;
+        try
+        {
+            menu.UpdateLayout();
+            var line = Assert.IsType<Border>(VisualTreeHelper.GetChild(separator, 0));
+            Assert.Equal(1, line.ActualHeight);
+            Assert.Equal(UiPalette.For(dark).Border, ((SolidColorBrush)line.Background).Color);
+        }
+        finally { menu.IsOpen = false; }
     }
 
     [WpfFact]

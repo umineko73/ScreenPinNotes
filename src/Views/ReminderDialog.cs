@@ -66,13 +66,8 @@ public sealed class ReminderDialog : Window
         var dark = App.Current.Settings.IsDarkTheme;
         _dark = dark;
         ControlTheme.Apply(this, dark);
-        System.Windows.Media.Brush Color(string value) => new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(value));
-        Background = Color(dark ? "#202020" : "#FFFFFF");
-        Foreground = Color(dark ? "#EEEEEE" : "#242424");
-        Resources["SettingsText"] = Foreground;
-        Resources["SettingsSurface"] = Color(dark ? "#303030" : "#FFFFFF");
-        Resources["SettingsBorder"] = Color(dark ? "#555555" : "#CCCCCC");
-        Resources["SettingsHover"] = Color(dark ? "#444444" : "#EEEEEE");
+        Background = (System.Windows.Media.Brush)Resources["SettingsBackground"];
+        Foreground = (System.Windows.Media.Brush)Resources["SettingsText"];
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/ScreenPinNotes;component/Resources/SettingsStyles.xaml") });
 
         var initial = currentAt ?? DateTime.Now.AddMinutes(15);
@@ -312,7 +307,8 @@ public sealed class ReminderDialog : Window
         {
             BorderBrush = Color(accent),
             BorderThickness = new Thickness(4, 0, 0, 0),
-            Background = Color(_dark ? "#2A2A2A" : "#F5F5F5"),
+            CornerRadius = UiPalette.ControlRadius,
+            Background = UiPalette.Brush(_dark ? UiPalette.Dark.Card : UiPalette.Light.Page),
             Padding = new Thickness(12, 8, 12, 10),
             Margin = new Thickness(0, 0, 0, 16),
             Child = panel,

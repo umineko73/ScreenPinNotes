@@ -770,9 +770,6 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="NoteManagerReminderColumn" xml:space="preserve">
     <value>Reminder</value>
   </data>
-  <data name="NoteManagerPathColumn" xml:space="preserve">
-    <value>Path</value>
-  </data>
   <data name="NoteManagerNoSelection" xml:space="preserve">
     <value>Select a note first.</value>
   </data>

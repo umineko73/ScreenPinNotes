@@ -52,7 +52,8 @@ public partial class StickyNoteWindow
     private void ConfigureContextMenuTheme(ContextMenu menu)
     {
         menu.Resources[typeof(MenuItem)] = FindResource("NoteMenuItemStyle");
-        menu.Resources[typeof(Separator)] = FindResource("NoteMenuSeparatorStyle");
+        // メニューの中の区切り線は、型ではなくこのキーのスタイルを使う。
+        menu.Resources[MenuItem.SeparatorStyleKey] = FindResource("NoteMenuSeparatorStyle");
         void UpdateTheme()
         {
             menu.Background = PopupBackgroundBrush();

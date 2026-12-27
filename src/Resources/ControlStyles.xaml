@@ -15,7 +15,8 @@
   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:services="clr-namespace:ScreenPinNotes.Services">
     <Style x:Key="ScrollPageButton" TargetType="RepeatButton">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
@@ -95,7 +96,7 @@
             <ControlTemplate TargetType="CheckBox">
                 <Grid Background="Transparent">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Border x:Name="Box" Width="15" Height="15" VerticalAlignment="Center" Background="{DynamicResource SettingsSurface}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="2">
+                    <Border x:Name="Box" Width="15" Height="15" VerticalAlignment="Center" Background="{DynamicResource SettingsSurface}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="3">
                         <Grid><Path x:Name="Check" Visibility="Collapsed" Data="M 2,6 L 5,9 L 11,2" Stroke="{TemplateBinding Foreground}" StrokeThickness="2"/>
                         <Border x:Name="Mixed" Visibility="Collapsed" Margin="3" Background="{TemplateBinding Foreground}"/></Grid>
                     </Border>
@@ -119,8 +120,168 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="TextBox">
-                <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{x:Static services:UiPalette.ControlRadius}">
                     <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource SettingsText}"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <!-- 日付欄とカレンダー。WPF 標準のテンプレートは色が固定で、ダークでは日付が地に溶け、
+         カレンダーだけ白く出る。部品の名前（PART_*）は WPF が探すので変えない。 -->
+    <Style TargetType="DatePickerTextBox">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="DatePickerTextBox">
+                <ScrollViewer x:Name="PART_ContentHost" Focusable="False" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="CalendarGlyphButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FontFamily" Value="{x:Static services:UiIcons.Font}"/>
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="Button">
+                <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsHover}"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="CalendarCell" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+    <Style x:Key="ThemedCalendarDay" TargetType="CalendarDayButton" BasedOn="{StaticResource CalendarCell}">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="CalendarDayButton">
+                <Border x:Name="Surface" Margin="1" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
+                    <ContentPresenter x:Name="Day" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsInactive" Value="True"><Setter TargetName="Day" Property="Opacity" Value="0.5"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsHover}"/></Trigger>
+                    <Trigger Property="IsToday" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource SettingsAccent}"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsAccent}"/>
+                        <Setter TargetName="Day" Property="TextElement.Foreground" Value="{DynamicResource SettingsOnAccent}"/>
+                        <Setter TargetName="Day" Property="Opacity" Value="1"/>
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource SettingsText}"/></Trigger>
+                    <Trigger Property="IsBlackedOut" Value="True"><Setter TargetName="Day" Property="Opacity" Value="0.3"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="ThemedCalendarMonth" TargetType="CalendarButton" BasedOn="{StaticResource CalendarCell}">
+        <Setter Property="MinWidth" Value="52"/>
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="CalendarButton">
+                <Border x:Name="Surface" Margin="1" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
+                    <ContentPresenter x:Name="Label" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsInactive" Value="True"><Setter TargetName="Label" Property="Opacity" Value="0.5"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsHover}"/></Trigger>
+                    <Trigger Property="HasSelectedDays" Value="True">
+                        <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsAccent}"/>
+                        <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource SettingsOnAccent}"/>
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource SettingsText}"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CalendarItem">
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="CalendarItem">
+                <ControlTemplate.Resources>
+                    <DataTemplate x:Key="{x:Static CalendarItem.DayTitleTemplateResourceKey}">
+                        <TextBlock Text="{Binding}" FontSize="11" Margin="0,4" HorizontalAlignment="Center" Foreground="{DynamicResource SettingsMuted}"/>
+                    </DataTemplate>
+                </ControlTemplate.Resources>
+                <Grid x:Name="PART_Root">
+                    <Border Background="{DynamicResource SettingsCard}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="{x:Static services:UiPalette.FlyoutRadius}" Padding="8">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,4">
+                                <Button x:Name="PART_NextButton" DockPanel.Dock="Right" Style="{StaticResource CalendarGlyphButton}" Width="28" Height="28" FontSize="10" Focusable="False" Content="&#xE76C;"/>
+                                <Button x:Name="PART_PreviousButton" DockPanel.Dock="Right" Style="{StaticResource CalendarGlyphButton}" Width="28" Height="28" FontSize="10" Focusable="False" Content="&#xE76B;"/>
+                                <Button x:Name="PART_HeaderButton" Style="{StaticResource CalendarGlyphButton}" FontFamily="{TemplateBinding FontFamily}" FontWeight="SemiBold" Padding="8,0" Height="28" HorizontalAlignment="Left" Focusable="False"/>
+                            </DockPanel>
+                            <Grid x:Name="PART_MonthView" Grid.Row="1">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            </Grid>
+                            <Grid x:Name="PART_YearView" Grid.Row="1" Visibility="Hidden">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource AncestorType=Calendar}}" Value="Year">
+                        <Setter TargetName="PART_MonthView" Property="Visibility" Value="Hidden"/>
+                        <Setter TargetName="PART_YearView" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource AncestorType=Calendar}}" Value="Decade">
+                        <Setter TargetName="PART_MonthView" Property="Visibility" Value="Hidden"/>
+                        <Setter TargetName="PART_YearView" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Separator">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator">
+            <Border Height="1" Background="{DynamicResource SettingsBorder}"/>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="ThemedCalendar" TargetType="Calendar">
+        <!-- 日と月のボタンは Calendar のこの値からスタイルを取る。型だけを指定したスタイルは効かない。 -->
+        <Setter Property="CalendarDayButtonStyle" Value="{StaticResource ThemedCalendarDay}"/>
+        <Setter Property="CalendarButtonStyle" Value="{StaticResource ThemedCalendarMonth}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="Calendar">
+                <StackPanel x:Name="PART_Root" HorizontalAlignment="Center">
+                    <CalendarItem x:Name="PART_CalendarItem"/>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style TargetType="DatePicker">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
+        <Setter Property="Background" Value="{DynamicResource SettingsSurface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SettingsBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CalendarStyle" Value="{StaticResource ThemedCalendar}"/>
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="DatePicker">
+                <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{x:Static services:UiPalette.ControlRadius}">
+                    <Grid x:Name="PART_Root">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <DatePickerTextBox x:Name="PART_TextBox" Padding="{TemplateBinding Padding}"/>
+                        <Button x:Name="PART_Button" Grid.Column="1" Style="{StaticResource CalendarGlyphButton}" Width="28" Margin="2" FontSize="14" Focusable="False" Content="&#xE787;"/>
+                        <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding ElementName=PART_TextBox}" StaysOpen="False"/>
+                    </Grid>
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource SettingsText}"/></Trigger>
@@ -131,9 +292,9 @@
     </Style>
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
-        <Setter Property="Background" Value="{DynamicResource SettingsSurface}"/>
+        <Setter Property="Background" Value="{DynamicResource SettingsCard}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" Padding="6,4" CornerRadius="3"><ContentPresenter/></Border>
+            <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" Padding="8,5" CornerRadius="{x:Static services:UiPalette.ControlRadius}"><ContentPresenter/></Border>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
 </ResourceDictionary>

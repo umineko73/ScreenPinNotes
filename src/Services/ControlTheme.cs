@@ -18,7 +18,6 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using SystemColors = System.Windows.SystemColors;
-using ColorConverter = System.Windows.Media.ColorConverter;
 
 namespace ScreenPinNotes.Services;
 
@@ -28,7 +27,8 @@ public static class ControlTheme
     private static readonly DependencyProperty InstalledProperty = DependencyProperty.RegisterAttached(
         "Installed", typeof(bool), typeof(ControlTheme), new PropertyMetadata(false));
 
-    public static void Apply(Window window, bool dark, bool dialog = false)
+    /// <param name="page">設定や一覧のように、少し暗い地にカードを浮かせる画面。</param>
+    public static void Apply(Window window, bool dark, bool dialog = false, bool page = false)
     {
         if (!(bool)window.GetValue(InstalledProperty))
         {
@@ -40,34 +40,33 @@ public static class ControlTheme
             window.SetValue(InstalledProperty, true);
             window.SourceInitialized += (_, _) => ApplyCaption(window);
         }
-        System.Windows.Media.SolidColorBrush Brush(string value)
-        {
-            var brush = new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(value));
-            brush.Freeze();
-            return brush;
-        }
-        var surface = Brush(dark ? "#303030" : "#FFFFFF");
-        var text = Brush(dark ? "#EEEEEE" : "#242424");
-        var hover = Brush(dark ? "#444444" : "#EAF0F8");
-        window.Resources["SettingsBackground"] = Brush(dark ? "#202020" : "#FFFFFF");
-        window.Resources["SettingsSurface"] = surface;
-        window.Resources["SettingsText"] = text;
-        window.Resources["SettingsBorder"] = Brush(dark ? "#555555" : "#CCCCCC");
-        window.Resources["SettingsHover"] = hover;
-        window.Resources["ControlThumb"] = Brush(dark ? "#929292" : "#777777");
-        window.Resources["SettingsMuted"] = Brush(dark ? "#ABABAB" : "#616161");
-        window.Resources["SettingsDivider"] = Brush(dark ? "#3A3A3A" : "#EAEAEA");
-        window.Resources["SettingsFooter"] = Brush(dark ? "#1C1C1C" : "#F3F3F3");
-        window.Resources["SettingsCard"] = Brush(dark ? "#2B2B2B" : "#FFFFFF");
-        window.Resources["SettingsAccent"] = Brush(dark ? "#4CC2FF" : "#005FB8");
-        window.Resources["SettingsOnAccent"] = Brush(dark ? "#000000" : "#FFFFFF");
-        window.Resources["SettingsDanger"] = Brush(dark ? "#D13438" : "#C42B1C");
+        var palette = UiPalette.For(dark);
+        void Set(string key, System.Windows.Media.Color color) => window.Resources[key] = UiPalette.Brush(color);
+        Set("SettingsBackground", page ? palette.Page : palette.Window);
+        Set("SettingsSurface", page ? palette.ControlOnCard : palette.Control);
+        Set("SettingsCard", palette.Card);
+        Set("SettingsCardBorder", palette.CardBorder);
+        Set("SettingsText", palette.Text);
+        Set("SettingsBorder", palette.Border);
+        Set("SettingsHover", palette.Hover);
+        Set("ControlThumb", palette.Thumb);
+        Set("SettingsMuted", palette.Muted);
+        Set("SettingsDivider", palette.Divider);
+        Set("SettingsFooter", palette.Footer);
+        Set("SettingsAccent", palette.Accent);
+        Set("SettingsOnAccent", palette.OnAccent);
+        Set("SettingsDanger", palette.Danger);
+        Set("SettingsSwitchOff", palette.SwitchOff);
+        var surface = window.Resources["SettingsSurface"];
+        var text = window.Resources["SettingsText"];
+        var hover = window.Resources["SettingsHover"];
         // Default list selection and the ScrollViewer corner also use system resources.
         foreach (var key in new[] { SystemColors.ControlBrushKey, SystemColors.WindowBrushKey, SystemColors.ScrollBarBrushKey })
             window.Resources[key] = surface;
         foreach (var key in new[] { SystemColors.ControlTextBrushKey, SystemColors.WindowTextBrushKey })
             window.Resources[key] = text;
-        window.Resources[SystemColors.HighlightBrushKey] = Brush(dark ? "#405F80" : "#C9DEF5");
+        window.Resources[SystemColors.HighlightBrushKey] = UiPalette.Brush(dark
+            ? System.Windows.Media.Color.FromRgb(0x40, 0x5F, 0x80) : System.Windows.Media.Color.FromRgb(0xC9, 0xDE, 0xF5));
         window.Resources[SystemColors.HighlightTextBrushKey] = text;
         window.Resources[SystemColors.InactiveSelectionHighlightBrushKey] = hover;
         window.Resources[SystemColors.InactiveSelectionHighlightTextBrushKey] = text;

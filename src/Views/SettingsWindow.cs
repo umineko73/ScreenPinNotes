@@ -152,21 +152,8 @@ public sealed class SettingsWindow : Window
     private void ApplyTheme()
     {
         var dark = _settings.IsDarkTheme;
-        ControlTheme.Apply(this, dark);
         // Windows 11 の設定と同じく、地を少し暗くしてカードを白く浮かせる。
-        Resources["SettingsBackground"] = Brush(dark ? "#202020" : "#F3F3F3");
-        Resources["SettingsCard"] = Brush(dark ? "#2B2B2B" : "#FFFFFF");
-        Resources["SettingsCardBorder"] = Brush(dark ? "#1D1D1D" : "#E5E5E5");
-        Resources["SettingsSurface"] = Brush(dark ? "#373737" : "#FBFBFB");
-        Resources["SettingsText"] = Brush(dark ? "#EEEEEE" : "#1B1B1B");
-        Resources["SettingsBorder"] = Brush(dark ? "#4A4A4A" : "#D1D1D1");
-        Resources["SettingsDivider"] = Brush(dark ? "#3A3A3A" : "#EAEAEA");
-        Resources["SettingsHover"] = Brush(dark ? "#444444" : "#F0F0F0");
-        Resources["SettingsFooter"] = Brush(dark ? "#1C1C1C" : "#EDEDED");
-        Resources["SettingsMuted"] = Brush(dark ? "#ABABAB" : "#616161");
-        Resources["SettingsAccent"] = Brush(dark ? "#4CC2FF" : "#005FB8");
-        Resources["SettingsOnAccent"] = Brush(dark ? "#000000" : "#FFFFFF");
-        Resources["SettingsSwitchOff"] = Brush(dark ? "#CFCFCF" : "#5D5D5D");
+        ControlTheme.Apply(this, dark, page: true);
     }
 
     /// <summary>Windows のテーマが変わったとき（「システムに合わせる」のとき）に App から呼ぶ。</summary>
@@ -226,7 +213,7 @@ public sealed class SettingsWindow : Window
 
         var card = new WpfBorder
         {
-            CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
+            CornerRadius = UiPalette.FlyoutRadius, BorderThickness = new Thickness(1),
             Padding = new Thickness(16, 10, 16, 10), Margin = new Thickness(0, 0, 0, 4),
             Child = grid,
         };
@@ -468,7 +455,7 @@ public sealed class SettingsWindow : Window
     private static ControlTemplate SwatchTemplate => _swatchTemplate ??= (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
         <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
-          <Border x:Name="Face" CornerRadius="6"
+          <Border x:Name="Face" CornerRadius="4"
                   Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -602,7 +589,7 @@ public sealed class SettingsWindow : Window
 
         var card = new WpfBorder
         {
-            CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(6),
+            CornerRadius = UiPalette.FlyoutRadius, BorderThickness = new Thickness(1), Padding = new Thickness(6),
             Child = new WpfScrollViewer
             {
                 Content = grid, MaxHeight = 300,

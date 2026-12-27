@@ -170,6 +170,66 @@ public class NoteManagerWindowTests
         }
     }
 
+    // 列は一覧の幅に収まり、横スクロールを出さない。狭いときはリマインダーの列をしまう。
+    [WpfFact]
+    public void Columns_FitTheListWidth_AndKeepAWidthTheUserChose()
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var field = typeof(App).GetField("_windows", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var windows = (List<StickyNoteWindow>)field.GetValue(app)!;
+        var previous = windows.ToList();
+        var tempRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ScreenPinNotes.Tests", Guid.NewGuid().ToString());
+        var storage = new ScreenPinNotes.Services.StorageService(tempRoot);
+        // 縦のスクロールバーが出る件数にして、そのぶん狭くなっても収まることまで見る。
+        var notes = Enumerable.Range(0, 30).Select(i => new StickyNoteWindow(new ScreenPinNotes.ViewModels.StickyNoteViewModel(
+            new ScreenPinNotes.Models.StickyNote { Title = "title " + i, Content = new string('x', 300) }, app.Settings), storage)).ToList();
+        NoteManagerWindow? manager = null;
+        try
+        {
+            windows.Clear();
+            windows.AddRange(notes);
+            manager = new NoteManagerWindow();
+            manager.Show();
+            manager.UpdateLayout();
+            var list = Descendants((FrameworkElement)manager.Content).OfType<ListView>().Single();
+            var scroll = Descendants(list).OfType<ScrollViewer>().First(s => s.TemplatedParent == list);
+            var columns = ((GridView)list.View).Columns;
+            GridViewColumn? Column(string tag) => columns.SingleOrDefault(c => (string?)((GridViewColumnHeader)c.Header).Tag == tag);
+            void Resize(double width) { manager.Width = width; manager.UpdateLayout(); manager.UpdateLayout(); }
+            void AssertFits() => Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{scroll.ExtentWidth} > {scroll.ViewportWidth} at {manager.Width}");
+
+            Assert.Equal(Visibility.Visible, scroll.ComputedVerticalScrollBarVisibility);
+            AssertFits();
+            Assert.Null(Column("Path"));
+            Assert.NotNull(Column("Reminder"));
+            var snippetAtDefault = Column("Snippet")!.Width;
+
+            Resize(720);
+            AssertFits();
+            Assert.Null(Column("Reminder"));
+            Assert.True(Column("Title")!.Width >= 110);
+            Assert.True(Column("Snippet")!.Width >= 140);
+
+            Resize(1300);
+            AssertFits();
+            Assert.NotNull(Column("Reminder"));
+            Assert.True(Column("Snippet")!.Width > snippetAtDefault);
+
+            Column("Title")!.Width = 200;
+            Resize(1100);
+            AssertFits();
+            Assert.Equal(200, Column("Title")!.Width);
+        }
+        finally
+        {
+            manager?.Close();
+            windows.Clear();
+            foreach (var note in notes) note.Close();
+            windows.AddRange(previous);
+            if (System.IO.Directory.Exists(tempRoot)) System.IO.Directory.Delete(tempRoot, true);
+        }
+    }
+
     // 一覧から表示・非表示を切り替えても、一覧は付箋の後ろへ回らない。
     [WpfFact]
     public void ShowingAndHidingFromTheList_KeepsTheListInFront()
