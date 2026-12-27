@@ -290,9 +290,6 @@ public sealed class AppSettings
         Timings.HoverButtonDelayMs = Math.Clamp(Timings.HoverButtonDelayMs, 0, MaxHoverButtonDelayMs);
         Timings.ToolbarHideDelayMs = Math.Max(0, Timings.ToolbarHideDelayMs);
         Timings.SizeOverlayDurationMs = Math.Max(0, Timings.SizeOverlayDurationMs);
-        Timings.FoldAnimationMs = Math.Max(0, Timings.FoldAnimationMs);
-        Timings.SizeOverlayFadeMs = Math.Max(0, Timings.SizeOverlayFadeMs);
-        Timings.ToolbarFadeMs = Math.Max(0, Timings.ToolbarFadeMs);
         Timings.SaveDebounceMs = Math.Max(0, Timings.SaveDebounceMs);
         Timings.ContentTooltipDurationMs = Math.Max(500, Timings.ContentTooltipDurationMs);
 
@@ -380,6 +377,7 @@ public sealed class NoteDefaultSettings
     public bool TitleBarHidden { get; set; }
 }
 
+/// <summary>待ち時間。動きそのものの長さは Services.Motion で決める。</summary>
 public sealed class TimingSettings
 {
     public int TitlePreviewDelayMs { get; set; } = 500;
@@ -391,9 +389,6 @@ public sealed class TimingSettings
     public int HoverButtonDelayMs { get; set; } = 500;
     public int ToolbarHideDelayMs { get; set; } = 180;
     public int SizeOverlayDurationMs { get; set; } = 900;
-    public int FoldAnimationMs { get; set; } = 150;
-    public int SizeOverlayFadeMs { get; set; } = 350;
-    public int ToolbarFadeMs { get; set; } = 110;
     public int SaveDebounceMs { get; set; } = 800;
     /// <summary>
     /// 本文のツールチップ（「ダブルクリックして編集」）を出しておく時間。WPF の既定では

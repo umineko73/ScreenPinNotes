@@ -153,7 +153,7 @@ public class NoteTransitionRegressionTests
             if (operation == "font") Call("SetTitleFontSize", 20d);
             if (operation == "edit") Call("EnterEditMode");
             if (operation == "titleEdit") Call("EnterTitleEditMode");
-            await Task.Delay(settings.Timings.FoldAnimationMs + 200);
+            await Task.Delay((int)Motion.Normal.TotalMilliseconds + 200);
             window.UpdateLayout();
             Assert.False((bool)typeof(StickyNoteWindow).GetField("_isFoldAnimationRunning", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!);
             if (editing)

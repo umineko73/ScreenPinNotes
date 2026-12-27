@@ -33,6 +33,8 @@ internal static class TestDataRoot
         var root = Path.Combine(Path.GetTempPath(), "ScreenPinNotes.Tests", "data-root");
         Directory.CreateDirectory(root);
         Environment.SetEnvironmentVariable(StorageService.DataDirEnvVar, root);
+        // 動きの有無は Windows の設定で変わる。PC や CI の設定に結果が左右されないようにする。
+        Motion.Override = () => true;
     }
 }
 

@@ -172,6 +172,8 @@ Click a Windows notification to open the note list. Simultaneous reminders share
 
 Change how long the flashing and the sound last under **Settings → Behavior → Flash and sound length (seconds)** (30 by default, 1-600). Clicking the note or pressing a key stops both right away. When the alert window is shown, closing it stops the sound.
 
+Turning off **Animation effects** in Windows (**Settings → Accessibility → Visual effects**) also turns off motion in the app, such as collapsing notes and opening menus. Reminders and update notices then stay lit for the same length of time instead of flashing.
+
 The app must be running in the tray. Missed reminders are delivered once on restart or resume. Windows notification settings control the notification banner and its own sound.
 
 ## Tray, settings, and external files

@@ -1677,6 +1677,13 @@ public partial class StickyNoteWindow
             return;
         }
 
+        if (!Motion.Enabled)
+        {
+            ExternalPollingIndicator.BeginAnimation(UIElement.OpacityProperty, null);
+            ExternalPollingIndicator.Opacity = 0.6; // 動かさず、確認中であることだけ示す
+            return;
+        }
+
         var fade = new System.Windows.Media.Animation.DoubleAnimation(0.85, 0.2,
             TimeSpan.FromMilliseconds(Settings.ExternalFile.PollIntervalMs * 0.9));
         ExternalPollingIndicator.BeginAnimation(UIElement.OpacityProperty, fade);

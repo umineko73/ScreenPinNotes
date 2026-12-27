@@ -24,7 +24,6 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Shell;
 using ScreenPinNotes.Models;
 using ScreenPinNotes.Services;
@@ -194,8 +193,7 @@ public partial class StickyNoteWindow
     private void FadeOutSizeOverlay()
     {
         _overlayTimer.Stop();
-        SizeOverlay.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(Settings.Timings.SizeOverlayFadeMs)));
+        Motion.Animate(SizeOverlay, OpacityProperty, 1, 0, Motion.Slow);
     }
 
     private WpfSolidBrush PopupBackgroundBrush()

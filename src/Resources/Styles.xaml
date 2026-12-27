@@ -18,6 +18,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:services="clr-namespace:ScreenPinNotes.Services">
 
+    <services:PopupMotionConverter x:Key="PopupMotion"/>
 
     <Style x:Key="NoteMenuItemStyle" TargetType="MenuItem">
         <Setter Property="Foreground" Value="{DynamicResource NoteMenuForeground}"/>
@@ -43,7 +44,7 @@
                             </Grid>
                         </Border>
                         <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
-                               AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                               AllowsTransparency="True" Focusable="False" PopupAnimation="{Binding Path=(SystemParameters.ClientAreaAnimation), Converter={StaticResource PopupMotion}}">
                             <Border Background="{DynamicResource NoteMenuBackground}" BorderBrush="{DynamicResource NoteMenuBorder}"
                                     BorderThickness="1" CornerRadius="{x:Static services:UiPalette.FlyoutRadius}" Padding="4">
                                 <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">

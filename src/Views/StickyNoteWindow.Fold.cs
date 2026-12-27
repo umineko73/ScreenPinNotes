@@ -16,7 +16,6 @@
 using ScreenPinNotes.Services;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
 
 namespace ScreenPinNotes.Views;
 
@@ -220,9 +219,6 @@ public partial class StickyNoteWindow
         RequestSave();
     }
 
-    // Completed は BeginAnimation の前に購読しないと発火しない。
-    // BeginAnimation の時点で Timeline が凍結され AnimationClock が
-    // 生成されるため、後から足したハンドラは呼ばれない。
     private Action? _completeFoldAnimation;
 
     private void CompleteFoldAnimation() => _completeFoldAnimation?.Invoke();
@@ -245,21 +241,9 @@ public partial class StickyNoteWindow
             completed?.Invoke();
         };
         _completeFoldAnimation = finish;
-        if (!Settings.EnableFoldAnimation || Settings.Timings.FoldAnimationMs <= 0)
+        if (!Settings.EnableFoldAnimation)
             finish();
         else
-            AnimateHeight(from, to, finish);
+            Motion.Animate(this, HeightProperty, from, to, Motion.Normal, finish);
     }
-
-    private void AnimateHeight(double from, double to, Action? completed = null)
-    {
-        var anim = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Settings.Timings.FoldAnimationMs))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        if (completed != null)
-            anim.Completed += (_, _) => completed();
-        BeginAnimation(HeightProperty, anim);
-    }
-
 }

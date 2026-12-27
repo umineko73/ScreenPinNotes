@@ -49,14 +49,23 @@ public partial class StickyNoteWindow
     public void FlashForReminder(TimeSpan? duration = null)
     {
         if (_isClosed || !IsVisible) return;
-        var pulse = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.5))
-        {
-            AutoReverse = true,
-            RepeatBehavior = new RepeatBehavior(duration ?? TimeSpan.FromSeconds(Models.AppSettings.DefaultReminderAlertSeconds)),
-            FillBehavior = FillBehavior.Stop,
-        };
+        var length = duration ?? TimeSpan.FromSeconds(Models.AppSettings.DefaultReminderAlertSeconds);
+        var pulse = Motion.Enabled
+            ? new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.5))
+            {
+                AutoReverse = true,
+                RepeatBehavior = new RepeatBehavior(length),
+                FillBehavior = FillBehavior.Stop,
+            }
+            : Steady(length);
         ReminderFlashBorder.BeginAnimation(UIElement.OpacityProperty, pulse);
     }
+
+    /// <summary>
+    /// Windows の「アニメーション効果」がオフのときの知らせ方。知らせること自体はやめず、
+    /// 点滅させずに同じ時間だけ色を出したままにする。
+    /// </summary>
+    private static DoubleAnimation Steady(TimeSpan length) => new(1, 1, length) { FillBehavior = FillBehavior.Stop };
 
     /// <summary>ふつうの更新を知らせる枠の色。</summary>
     private static readonly SolidColorBrush UpdateFlashNormalBrush = FrozenBrush("#40C4FF");
@@ -120,12 +129,16 @@ public partial class StickyNoteWindow
 
         UpdateFlashBorder.BorderBrush = hasError ? UpdateFlashErrorBrush : UpdateFlashNormalBrush;
         _isUpdateFlashRunning = true;
-        var pulse = new DoubleAnimation(0, 1, hasError ? ErrorFlashHalfPeriod : UpdateFlashHalfPeriod)
-        {
-            AutoReverse = true,
-            RepeatBehavior = new RepeatBehavior(hasError ? ErrorFlashCount : 1),
-            FillBehavior = FillBehavior.Stop,
-        };
+        var halfPeriod = hasError ? ErrorFlashHalfPeriod : UpdateFlashHalfPeriod;
+        var count = hasError ? ErrorFlashCount : 1;
+        var pulse = Motion.Enabled
+            ? new DoubleAnimation(0, 1, halfPeriod)
+            {
+                AutoReverse = true,
+                RepeatBehavior = new RepeatBehavior(count),
+                FillBehavior = FillBehavior.Stop,
+            }
+            : Steady(halfPeriod * 2 * count);
         pulse.Completed += (_, _) => _isUpdateFlashRunning = false;
         UpdateFlashBorder.BeginAnimation(UIElement.OpacityProperty, pulse);
         if (hasError) StartErrorTint();
@@ -174,12 +187,13 @@ public partial class StickyNoteWindow
             RepeatBehavior = new RepeatBehavior(ErrorFlashCount),
             FillBehavior = FillBehavior.Stop,
         };
-        for (var step = 0; step <= ErrorTintSteps; step++)
+        // 動きがオフなら、途中の色を挟まず最も赤い色のままにする。
+        for (var step = Motion.Enabled ? 0 : ErrorTintSteps; step <= ErrorTintSteps; step++)
         {
             var tinted = new SolidColorBrush(Blend(from, to, (double)step / ErrorTintSteps));
             tinted.Freeze();
             animation.KeyFrames.Add(new DiscreteObjectKeyFrame(tinted,
-                KeyTime.FromTimeSpan(ErrorFlashHalfPeriod * step / ErrorTintSteps)));
+                KeyTime.FromTimeSpan(Motion.Enabled ? ErrorFlashHalfPeriod * step / ErrorTintSteps : TimeSpan.Zero)));
         }
         return animation;
     }

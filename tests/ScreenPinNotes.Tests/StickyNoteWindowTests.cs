@@ -420,7 +420,7 @@ public class StickyNoteWindowTests
             InvokePrivate(window, "ToggleFold", (object?)null);
             await Task.Delay(30);
             InvokePrivate(window, "ToggleFold", (object?)null);
-            await Task.Delay(settings.Timings.FoldAnimationMs + 100);
+            await Task.Delay((int)Motion.Normal.TotalMilliseconds + 100);
             window.UpdateLayout();
             Assert.Equal(initiallyFolded, note.IsFolded);
             Assert.Equal(320, note.Height, 1);
@@ -461,7 +461,7 @@ public class StickyNoteWindowTests
                 InvokePrivate(window, "EnterEditMode");
             }));
             InvokePrivate(window, "ToggleFold", (object?)null);
-            await Task.Delay(settings.Timings.FoldAnimationMs + 100);
+            await Task.Delay((int)Motion.Normal.TotalMilliseconds + 100);
             window.UpdateLayout();
             Assert.Equal(1, completions);
             Assert.True(note.IsFolded);
@@ -621,7 +621,7 @@ public class StickyNoteWindowTests
             for (var cycle = 0; cycle < 4; cycle++)
             {
                 InvokePrivate(window, "ToggleFold", (object?)null);
-                await Task.Delay(settings.Timings.FoldAnimationMs + 80);
+                await Task.Delay((int)Motion.Normal.TotalMilliseconds + 80);
                 window.UpdateLayout();
                 AssertWindowCoordinate(note.IsFolded ? (separated ? 90 : 180) : 180, window.Left, window);
                 AssertWindowCoordinate(note.IsFolded ? (separated ? 100 : 180) : 180, window.Top, window, vertical: true);
