@@ -161,10 +161,7 @@ public partial class StickyNoteWindow : Window
 
     public StickyNoteViewModel ViewModel => (StickyNoteViewModel)DataContext;
 
-    public System.Windows.Media.Brush ToolbarBackground =>
-        Settings.IsDarkTheme
-            ? new WpfSolidBrush(WpfColor.FromRgb(31, 41, 55))
-            : new WpfSolidBrush(WpfColor.FromRgb(255, 255, 255));
+    public System.Windows.Media.Brush ToolbarBackground => PopupBackgroundBrush();
 
     // Keep the toolbar edge identical to context-menu edges in every theme.
     public System.Windows.Media.Brush ToolbarBorderBrush => PopupBorderBrush();

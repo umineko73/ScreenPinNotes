@@ -400,7 +400,7 @@
                      バインディングを持つ要素を分け、表示の切り替えだけをコード側で行う。 -->
                 <Border x:Name="TitleBarOverlayBackdrop"
                         Visibility="Collapsed"
-                        CornerRadius="6"
+                        CornerRadius="{x:Static services:UiPalette.FlyoutRadius}"
                         Background="{Binding TitleBarBrush}"
                         BorderBrush="{Binding HoverOverlayBorderBrush}"
                         BorderThickness="1"/>
@@ -571,7 +571,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Background="#D0000000"
-                    CornerRadius="6"
+                    CornerRadius="{x:Static services:UiPalette.FlyoutRadius}"
                     Padding="14,8"
                     IsHitTestVisible="False"
                     Opacity="0">
@@ -596,7 +596,7 @@
                     VerticalAlignment="Bottom"
                     Margin="6,0,0,6"
                     Padding="7,2,7,2"
-                    CornerRadius="4"
+                    CornerRadius="{x:Static services:UiPalette.ControlRadius}"
                     Background="{Binding TitleBarBrush}"
                     BorderBrush="{Binding HeaderBrush}"
                     BorderThickness="1">
@@ -640,7 +640,7 @@
                    DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                 <Border x:Name="StatusBar"
                         BorderThickness="1"
-                        CornerRadius="4"
+                        CornerRadius="{x:Static services:UiPalette.FlyoutRadius}"
                         Padding="3"
                         MouseEnter="EditToolbar_MouseEnter"
                         MouseLeave="EditToolbar_MouseLeave">
@@ -708,7 +708,7 @@
                    AllowsTransparency="True">
                 <Border x:Name="FormatBar"
                         BorderThickness="1"
-                        CornerRadius="4"
+                        CornerRadius="{x:Static services:UiPalette.FlyoutRadius}"
                         Padding="2">
                     <StackPanel x:Name="FormatBarButtons" Orientation="Horizontal"/>
                 </Border>
@@ -730,7 +730,7 @@
                 <Border Background="{Binding BackgroundBrush}"
                         BorderBrush="{Binding HeaderBrush}"
                         BorderThickness="1"
-                        CornerRadius="4"
+                        CornerRadius="{x:Static services:UiPalette.FlyoutRadius}"
                         Padding="8"
                         Opacity="0.78"
                         MaxWidth="360">

@@ -58,7 +58,7 @@ public sealed class UndoToast : Window
         FontSize = 13;
         ControlTheme.Apply(this, dark, dialog: true);
 
-        var foreground = new WpfSolidBrush(dark ? WpfColor.FromRgb(0xEE, 0xEE, 0xEE) : WpfColor.FromRgb(0x1B, 0x1B, 0x1B));
+        var foreground = new WpfSolidBrush(UiPalette.For(dark).Text);
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(new TextBlock
         {
@@ -89,10 +89,10 @@ public sealed class UndoToast : Window
         {
             Margin = new Thickness(16),   // 影の分の余白
             Padding = new Thickness(16, 10, 10, 10),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = UiPalette.FlyoutRadius,
             BorderThickness = new Thickness(1),
-            Background = new WpfSolidBrush(dark ? WpfColor.FromRgb(0x2B, 0x2B, 0x2B) : Colors.White),
-            BorderBrush = new WpfSolidBrush(dark ? WpfColor.FromRgb(0x3A, 0x3A, 0x3A) : WpfColor.FromRgb(0xE0, 0xE0, 0xE0)),
+            Background = new WpfSolidBrush(UiPalette.For(dark).Card),
+            BorderBrush = new WpfSolidBrush(UiPalette.For(dark).Border),
             Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = dark ? 0.5 : 0.18 },
             Child = row,
         };

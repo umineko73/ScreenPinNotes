@@ -53,9 +53,9 @@ public partial class StickyNoteWindow
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                          TargetType="Button">
           <Grid>
-            <Border CornerRadius="6" Background="{TemplateBinding Background}"
+            <Border CornerRadius="4" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
-            <Border x:Name="Hover" CornerRadius="6" Background="{TemplateBinding Foreground}" Opacity="0"/>
+            <Border x:Name="Hover" CornerRadius="4" Background="{TemplateBinding Foreground}" Opacity="0"/>
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
           </Grid>
           <ControlTemplate.Triggers>
@@ -67,7 +67,7 @@ public partial class StickyNoteWindow
         """);
 
     private WpfColor PickerAccent()
-        => IsDarkTheme() ? WpfColor.FromRgb(0x47, 0x9E, 0xF5) : WpfColor.FromRgb(0x0F, 0x6C, 0xBD);
+        => UiPalette.For(IsDarkTheme()).Accent;
 
     private WpfSolidBrush PickerSubtleBrush(double opacity)
     {
@@ -115,8 +115,8 @@ public partial class StickyNoteWindow
         var card = new Border
         {
             Background = PopupBackgroundBrush(),
-            BorderBrush = PickerSubtleBrush(IsDarkTheme() ? 0.18 : 0.12),
-            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
+            BorderBrush = PopupBorderBrush(),
+            BorderThickness = new Thickness(1), CornerRadius = UiPalette.FlyoutRadius,
             Padding = new Thickness(6), Child = content,
             Effect = new DropShadowEffect
             {

@@ -128,7 +128,7 @@ public sealed class CustomColorDialog : Window
 
     private static Border Sample() => new()
     {
-        Width = 22, Height = 22, CornerRadius = new CornerRadius(3),
+        Width = 22, Height = 22, CornerRadius = UiPalette.ControlRadius,
         BorderBrush = new WpfSolidBrush(WpfColor.FromRgb(0x99, 0x99, 0x99)), BorderThickness = new Thickness(1),
         Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
     };

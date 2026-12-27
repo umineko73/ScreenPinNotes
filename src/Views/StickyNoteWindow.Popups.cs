@@ -271,7 +271,7 @@ public partial class StickyNoteWindow
         {
             DataContext = ViewModel,
             BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = UiPalette.FlyoutRadius,
             Padding = new Thickness(3),
             Child = panel,
         };
@@ -293,6 +293,7 @@ public partial class StickyNoteWindow
             FontFamily = new WpfFontFamily("Yu Gothic UI"),
             FontSize = 13,
         };
+        listBox.Resources["SettingsSurface"] = PopupBackgroundBrush();   // スクロールバーの地
         VirtualizingPanel.SetIsVirtualizing(listBox, true);
         VirtualizingPanel.SetVirtualizationMode(listBox, VirtualizationMode.Recycling);
         var status = new TextBlock { Margin = new Thickness(6), TextWrapping = TextWrapping.Wrap };
@@ -304,8 +305,9 @@ public partial class StickyNoteWindow
         var popup = new Popup
         {
             Child = new Border { Background = PopupBackgroundBrush(), BorderBrush = PopupBorderBrush(),
-                BorderThickness = new Thickness(1), Child = panel },
-            Placement = PlacementMode.Bottom, StaysOpen = false,
+                BorderThickness = new Thickness(1), CornerRadius = UiPalette.FlyoutRadius,
+                Padding = new Thickness(4), Child = panel },
+            AllowsTransparency = true, Placement = PlacementMode.Bottom, StaysOpen = false,
         };
         bool updating = false;
         bool loading = false;

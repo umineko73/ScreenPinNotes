@@ -13,11 +13,15 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using ScreenPinNotes.Models;
 using ScreenPinNotes.Services;
+using ScreenPinNotes.ViewModels;
+using ScreenPinNotes.Views;
 
 namespace ScreenPinNotes.Tests;
 
@@ -150,5 +154,55 @@ public class ControlThemeTests
             window.Close();
             if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
         }
+    }
+
+    // 色は UiPalette にだけ書く。画面ごとに書くと、ダークの地が画面によって違う色になる。
+    [WpfTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryPopupSurface_UsesTheSharedPalette(bool dark)
+    {
+        WpfApplicationFixture.Ensure();
+        var settings = App.Current.Settings;
+        var theme = settings.Theme;
+        var root = Path.Combine(Path.GetTempPath(), "spn-palette-" + Guid.NewGuid().ToString("N"));
+        settings.Theme = dark ? "Dark" : "Light";
+        StickyNoteWindow? note = null;
+        NoteManagerWindow? list = null;
+        try
+        {
+            var palette = UiPalette.For(dark);
+            note = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote(), settings), new StorageService(root));
+            Assert.Equal(palette.Card, ((SolidColorBrush)note.ToolbarBackground).Color);
+            Assert.Equal(palette.Border, ((SolidColorBrush)note.ToolbarBorderBrush).Color);
+            Assert.Equal(palette.Card, ((SolidColorBrush)TrayMenu.Build([], dark).Background).Color);
+
+            list = new NoteManagerWindow();
+            Assert.Equal(palette.Page, ((SolidColorBrush)list.Background).Color);
+            Assert.Equal(palette.ControlOnCard, ((SolidColorBrush)list.Resources["SettingsSurface"]).Color);
+        }
+        finally
+        {
+            list?.Close();
+            note?.Close();
+            settings.Theme = theme;
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Palette_TextIsReadableOnEverySurface(bool dark)
+    {
+        var p = UiPalette.For(dark);
+        Assert.All(new[] { p.Window, p.Page, p.Card, p.Control, p.ControlOnCard, p.Hover, p.Footer },
+            ground => Assert.True(Contrast(p.Text, ground) >= 4.5));
+        Assert.All(new[] { p.Window, p.Page, p.Card }, ground =>
+        {
+            Assert.True(Contrast(p.Muted, ground) >= 4.5);
+            Assert.True(Contrast(p.Accent, ground) >= 4.5);
+        });
+        Assert.True(Contrast(p.OnAccent, p.Accent) >= 4.5);
     }
 }

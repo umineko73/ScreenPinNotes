@@ -199,14 +199,10 @@ public partial class StickyNoteWindow
     }
 
     private WpfSolidBrush PopupBackgroundBrush()
-        => IsDarkTheme()
-            ? new WpfSolidBrush(WpfColor.FromRgb(31, 41, 55))
-            : new WpfSolidBrush(WpfColor.FromRgb(255, 255, 255));
+        => new(UiPalette.For(IsDarkTheme()).Card);
 
     private WpfSolidBrush PopupBorderBrush()
-        => IsDarkTheme()
-            ? new WpfSolidBrush(WpfColor.FromRgb(75, 85, 99))
-            : new WpfSolidBrush(WpfColor.FromRgb(211, 211, 211));
+        => new(UiPalette.For(IsDarkTheme()).Border);
 
     /// <summary>
     /// メニューやツールバーなど、ポップアップの地の上に載る文字の色。
@@ -215,9 +211,7 @@ public partial class StickyNoteWindow
     /// 白い文字が白い地に載って読めなくなる。
     /// </summary>
     private WpfSolidBrush PopupForegroundBrush()
-        => IsDarkTheme()
-            ? new WpfSolidBrush(WpfColor.FromRgb(245, 245, 245))
-            : new WpfSolidBrush(WpfColor.FromRgb(0, 0, 0));
+        => new(UiPalette.For(IsDarkTheme()).Text);
 
     private bool IsDarkTheme()
         => Settings.IsDarkTheme;

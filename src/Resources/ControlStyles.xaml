@@ -96,7 +96,7 @@
             <ControlTemplate TargetType="CheckBox">
                 <Grid Background="Transparent">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Border x:Name="Box" Width="15" Height="15" VerticalAlignment="Center" Background="{DynamicResource SettingsSurface}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="2">
+                    <Border x:Name="Box" Width="15" Height="15" VerticalAlignment="Center" Background="{DynamicResource SettingsSurface}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="3">
                         <Grid><Path x:Name="Check" Visibility="Collapsed" Data="M 2,6 L 5,9 L 11,2" Stroke="{TemplateBinding Foreground}" StrokeThickness="2"/>
                         <Border x:Name="Mixed" Visibility="Collapsed" Margin="3" Background="{TemplateBinding Foreground}"/></Grid>
                     </Border>
@@ -120,7 +120,7 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="TextBox">
-                <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{x:Static services:UiPalette.ControlRadius}">
                     <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
                 </Border>
                 <ControlTemplate.Triggers>
@@ -150,7 +150,7 @@
         <Setter Property="FontFamily" Value="{x:Static services:UiIcons.Font}"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="Button">
-                <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Padding="{TemplateBinding Padding}">
                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <ControlTemplate.Triggers>
@@ -170,7 +170,7 @@
         <Setter Property="Height" Value="30"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="CalendarDayButton">
-                <Border x:Name="Surface" Margin="1" CornerRadius="4" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
+                <Border x:Name="Surface" Margin="1" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
                     <ContentPresenter x:Name="Day" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                 </Border>
                 <ControlTemplate.Triggers>
@@ -193,7 +193,7 @@
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="CalendarButton">
-                <Border x:Name="Surface" Margin="1" CornerRadius="4" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
+                <Border x:Name="Surface" Margin="1" CornerRadius="{x:Static services:UiPalette.ControlRadius}" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
                     <ContentPresenter x:Name="Label" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                 </Border>
                 <ControlTemplate.Triggers>
@@ -217,7 +217,7 @@
                     </DataTemplate>
                 </ControlTemplate.Resources>
                 <Grid x:Name="PART_Root">
-                    <Border Background="{DynamicResource SettingsSurface}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="8" Padding="8">
+                    <Border Background="{DynamicResource SettingsCard}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" CornerRadius="{x:Static services:UiPalette.FlyoutRadius}" Padding="8">
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <DockPanel Margin="0,0,0,4">
@@ -249,6 +249,11 @@
             </ControlTemplate>
         </Setter.Value></Setter>
     </Style>
+    <Style TargetType="Separator">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator">
+            <Border Height="1" Background="{DynamicResource SettingsBorder}"/>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="ThemedCalendar" TargetType="Calendar">
         <!-- 日と月のボタンは Calendar のこの値からスタイルを取る。型だけを指定したスタイルは効かない。 -->
         <Setter Property="CalendarDayButtonStyle" Value="{StaticResource ThemedCalendarDay}"/>
@@ -270,7 +275,7 @@
         <Setter Property="CalendarStyle" Value="{StaticResource ThemedCalendar}"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="DatePicker">
-                <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{x:Static services:UiPalette.ControlRadius}">
                     <Grid x:Name="PART_Root">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <DatePickerTextBox x:Name="PART_TextBox" Padding="{TemplateBinding Padding}"/>
@@ -287,9 +292,9 @@
     </Style>
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource SettingsText}"/>
-        <Setter Property="Background" Value="{DynamicResource SettingsSurface}"/>
+        <Setter Property="Background" Value="{DynamicResource SettingsCard}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" Padding="6,4" CornerRadius="3"><ContentPresenter/></Border>
+            <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource SettingsBorder}" BorderThickness="1" Padding="8,5" CornerRadius="{x:Static services:UiPalette.ControlRadius}"><ContentPresenter/></Border>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
 </ResourceDictionary>

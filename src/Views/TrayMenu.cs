@@ -48,17 +48,27 @@ public static class TrayMenu
 {
     private static ResourceDictionary? _styles;
 
-    private static ResourceDictionary Styles => _styles ??= new ResourceDictionary
+    private static ResourceDictionary Styles => _styles ??= LoadStyles();
+
+    private static ResourceDictionary LoadStyles()
     {
-        Source = new Uri("pack://application:,,,/ScreenPinNotes;component/Resources/Styles.xaml"),
-    };
+        var styles = new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/ScreenPinNotes;component/Resources/Styles.xaml"),
+        };
+        // 封印するまでは読み込んだスレッドしか使えない。テストはスレッドがそれぞれ違うので、ここで封印する。
+        ((Style)styles["NoteMenuItemStyle"]).Seal();
+        ((Style)styles["NoteMenuSeparatorStyle"]).Seal();
+        return styles;
+    }
 
     /// <summary>メニューを組み立てる（開かない）。テストからも呼ぶ。</summary>
     public static ContextMenu Build(IEnumerable<TrayMenuEntry> entries, bool dark)
     {
-        var background = new WpfSolidBrush(dark ? WpfColor.FromRgb(31, 41, 55) : Colors.White);
-        var foreground = new WpfSolidBrush(dark ? WpfColor.FromRgb(245, 245, 245) : Colors.Black);
-        var border = new WpfSolidBrush(dark ? WpfColor.FromRgb(75, 85, 99) : WpfColor.FromRgb(211, 211, 211));
+        var palette = UiPalette.For(dark);
+        var background = new WpfSolidBrush(palette.Card);
+        var foreground = new WpfSolidBrush(palette.Text);
+        var border = new WpfSolidBrush(palette.Border);
         var highlight = foreground.Color;
         highlight.A = 32;
 
@@ -75,7 +85,8 @@ public static class TrayMenu
         };
         menu.Resources.MergedDictionaries.Add(Styles);
         menu.Resources[typeof(MenuItem)] = Styles["NoteMenuItemStyle"];
-        menu.Resources[typeof(Separator)] = Styles["NoteMenuSeparatorStyle"];
+        // メニューの中の区切り線は、型ではなくこのキーのスタイルを使う。
+        menu.Resources[MenuItem.SeparatorStyleKey] = Styles["NoteMenuSeparatorStyle"];
         menu.Resources["NoteMenuBackground"] = background;
         menu.Resources["NoteMenuForeground"] = foreground;
         menu.Resources["NoteMenuBorder"] = border;
@@ -133,7 +144,7 @@ public static class TrayMenu
     private static ControlTemplate MenuTemplate => _menuTemplate ??= (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
         <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ContextMenu">
           <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="1" Padding="4" CornerRadius="6">
+                  BorderThickness="1" Padding="4" CornerRadius="8">
             <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
           </Border>
         </ControlTemplate>

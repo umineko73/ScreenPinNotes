@@ -65,14 +65,10 @@ public sealed class NoteManagerWindow : Window
         FontFamily = new System.Windows.Media.FontFamily("Yu Gothic UI");
         FontSize = 13;
         _dark = App.Current.Settings.IsDarkTheme;
-        Background = Brush(_dark ? "#202020" : "#F3F3F3");
-        Foreground = Brush(_dark ? "#EEEEEE" : "#1B1B1B");
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/ScreenPinNotes;component/Resources/SettingsStyles.xaml") });
-        ControlTheme.Apply(this, _dark);
-        Resources["SettingsText"] = Foreground;
-        Resources["SettingsSurface"] = Brush(_dark ? "#2B2B2B" : "#FFFFFF");
-        Resources["SettingsBorder"] = Brush(_dark ? "#3A3A3A" : "#E0E0E0");
-        Resources["SettingsHover"] = Brush(_dark ? "#3A3A3A" : "#F0F0F0");
+        ControlTheme.Apply(this, _dark, page: true);
+        Background = (WpfBrush)Resources["SettingsBackground"];
+        Foreground = (WpfBrush)Resources["SettingsText"];
         Content = BuildContent();
         RefreshNotes();
         Closing += (_, _) => RememberSearch();
@@ -84,9 +80,6 @@ public sealed class NoteManagerWindow : Window
         Activated += (_, _) => RefreshIfChanged();
         Closed += (_, _) => _refreshTimer.Stop();
     }
-
-    private static WpfSolidBrush Brush(string color)
-        => new((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color));
 
     private UIElement BuildContent()
     {
@@ -118,7 +111,9 @@ public sealed class NoteManagerWindow : Window
         root.Children.Add(BuildCommandBar());
 
         _listView.SelectionMode = System.Windows.Controls.SelectionMode.Extended;
-        _listView.Background = (WpfBrush)Resources["SettingsSurface"];
+        _listView.Background = (WpfBrush)Resources["SettingsCard"];
+        // 見出しとスクロールバーも一覧と同じ面の色にする。
+        _listView.Resources["SettingsSurface"] = Resources["SettingsCard"];
         _listView.Foreground = Foreground;
         _listView.BorderBrush = (WpfBrush)Resources["SettingsBorder"];
         _listView.ToolTip = null;
@@ -388,7 +383,7 @@ public sealed class NoteManagerWindow : Window
         var swatch = new FrameworkElementFactory(typeof(Border));
         swatch.SetValue(WidthProperty, 24.0);
         swatch.SetValue(HeightProperty, 24.0);
-        swatch.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+        swatch.SetValue(Border.CornerRadiusProperty, UiPalette.ControlRadius);
         swatch.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
         swatch.SetBinding(Border.BackgroundProperty, new WpfBinding(nameof(NoteRow.Background)));
         swatch.SetBinding(Border.BorderBrushProperty, new WpfBinding(nameof(NoteRow.Accent)));
