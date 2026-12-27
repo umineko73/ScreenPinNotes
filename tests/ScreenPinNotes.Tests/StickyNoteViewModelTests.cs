@@ -343,6 +343,7 @@ public class StickyNoteViewModelTests
     [Theory]
     [InlineData(AppSettings.NoteBorderGray, "#FF9A9A9A")]
     [InlineData(AppSettings.NoteBorderNone, "#00FFFFFF")]
+    [InlineData(AppSettings.NoteBorderBlend, "#28000000")]
     [InlineData("#FF3366", "#FFFF3366")]
     public void NoteBorderBrush_FollowsTheSetting(string setting, string expected)
     {

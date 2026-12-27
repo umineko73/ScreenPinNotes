@@ -346,6 +346,7 @@ public class AppSettingsTests
     [InlineData("gray", "Gray")]
     [InlineData("none", "None")]
     [InlineData("notecolor", "NoteColor")]
+    [InlineData("blend", "Blend")]
     [InlineData("#ff3366", "#FF3366")]
     [InlineData("#abc", "#ABC")]
     [InlineData("#12345", "Gray")]
