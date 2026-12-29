@@ -59,7 +59,7 @@ public partial class StickyNoteWindow
         try
         {
             if (NormalizeLineEndings(ViewModel.Content) == _contentBeforeEdit) File.Delete(path);
-            else History.Prune(Settings.NoteHistoryCount);
+            else if (Settings.NoteHistoryCount > 0) History.Prune(Settings.NoteHistoryCount);
         }
         catch (Exception ex) { ErrorReporter.ReportNonFatal("Tidy note history", ex); }
     }

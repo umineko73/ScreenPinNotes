@@ -220,6 +220,21 @@ public class NoteHistoryTests
         Assert.Equal(last, File.ReadAllText(Path.Combine(note.Folder, "content.md")));
     }
 
+    // 編集中に0へ変更して終了しても、設定変更前の履歴を消さない。
+    [WpfFact]
+    public void ClosingWhileEditingAfterTurningHistoryOff_PreservesExistingCopies()
+    {
+        using var note = new OpenNote("v0", count: 3);
+        var history = new NoteHistory(note.Folder);
+        history.Keep("old2", At);
+        history.Keep("old1", At.AddMinutes(1));
+        note.Call("EnterEditMode");
+        note.Editor.Text = "typing";
+        note.Window.ViewModel.Settings.NoteHistoryCount = 0;
+        note.Window.Close();
+        Assert.Equal(["v0", "old1", "old2"], note.Kept);
+    }
+
     // 取り込みはフォルダを入れ替えてからウィンドウを閉じる。取り込んだ履歴には触らない。
     [WpfFact]
     public void ClosingAfterAnImport_LeavesTheImportedHistoryAlone()
