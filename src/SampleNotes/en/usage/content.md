@@ -97,7 +97,7 @@ While editing is locked, text input, paste, link conversion, image insertion, an
 ## External-File Notes
 
 - Use "Open external file as note..." from the tray menu to show a `.md` / `.txt` file as a read-only note
-- Use "Note list..." from the tray menu to search titles, body text, and external file paths
+- Use "Search and list notes..." from the tray menu to search titles, body text, and external file paths
 - External-file notes show `🔗` at the left of the title bar; hover the title or `🔗` to see the file path
 - Notes reload when the external file changes
 - Image size changes in external-file notes are saved as note-local display settings; the original file is not modified
@@ -106,7 +106,7 @@ While editing is locked, text input, paste, link conversion, image insertion, an
 
 ## Note list
 
-Open **Note list** from the tray. Columns show layer order, pin status, visibility, edit lock, title, body excerpt, reminder, update time, and external path.
+Choose **Search and list notes** from the tray. Columns show layer order, pin status, visibility, edit lock, title, body excerpt, reminder, update time, and external path.
 
 - **Search**: choose plain text, wildcard (`*` for any sequence, `?` for one character), or regular expression. Searches ignore case. Invalid or excessively slow patterns show an error.
 - **History**: Enter or leaving the search field saves the query. The latest 30 entries persist across restarts and can be selected from the field's dropdown. **Clear search** clears the query while keeping history.

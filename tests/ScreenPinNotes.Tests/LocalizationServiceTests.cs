@@ -49,6 +49,13 @@ public class LocalizationServiceTests
     public void NoteMenuSettingsIsInTheCatalog(string culture, string expected)
         => Assert.Equal(expected, LocalizationService.T("NoteMenuSettings", culture));
 
+    // 開く前から検索できると分かるよう、メニューの名前に「検索」を入れる。
+    [Theory]
+    [InlineData("ja", "付箋の検索・一覧...")]
+    [InlineData("en", "Search and list notes...")]
+    public void NoteListMenuItem_SaysItSearches(string culture, string expected)
+        => Assert.Equal(expected, LocalizationService.T("TrayNoteManager", culture));
+
     [Fact]
     public void ResourcePlaceholdersRemainUsable()
     {

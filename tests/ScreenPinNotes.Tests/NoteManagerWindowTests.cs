@@ -26,6 +26,33 @@ public class NoteManagerWindowTests
     private static extern IntPtr GetWindow(IntPtr window, uint command);
 
     [WpfFact]
+    public void ShowNoteManager_PutsTheCaretInTheSearchBox_AlsoWhenAlreadyOpen()
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var field = typeof(App).GetField("_noteManagerWindow", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        try
+        {
+            app.ShowNoteManager();
+            var manager = (NoteManagerWindow)field.GetValue(app)!;
+            manager.UpdateLayout();
+            var root = (FrameworkElement)manager.Content;
+            var input = Descendants(root).OfType<TextBox>().Single(t => t.Name == "PART_EditableTextBox" && !t.IsReadOnly && t.IsVisible);
+            object Focused() => System.Windows.Input.FocusManager.GetFocusedElement(manager);
+            Assert.Same(input, Focused());
+
+            input.Text = "abc";
+            Descendants(root).OfType<ListView>().Single().Focus();
+            Assert.NotSame(input, Focused());
+            app.ShowNoteManager();
+            Assert.Same(manager, field.GetValue(app));
+            Assert.Same(input, Focused());
+            Assert.Equal("abc", input.SelectedText); // 打てば前の検索語と入れ替わる
+            input.Text = "";
+        }
+        finally { (field.GetValue(app) as Window)?.Close(); }
+    }
+
+    [WpfFact]
     public void LayerOrderMatchesWindowsWhileTitleSortChangesOnlyList()
     {
         var app = (App)WpfApplicationFixture.Ensure();

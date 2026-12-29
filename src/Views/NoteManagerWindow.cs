@@ -222,6 +222,19 @@ public sealed class NoteManagerWindow : Window
         return searchPanel;
     }
 
+    /// <summary>
+    /// 開いてすぐ検索語を打てるようにする。前の検索語が残っているときは、
+    /// そのまま打てば置き換わるように全体を選ぶ。
+    /// </summary>
+    public void FocusSearch()
+    {
+        _searchBox.ApplyTemplate();
+        if (_searchBox.Template?.FindName("PART_EditableTextBox", _searchBox) is not System.Windows.Controls.TextBox input)
+            return;
+        input.Focus();
+        input.SelectAll();
+    }
+
     private void ClearSearch()
     {
         _searchBox.IsDropDownOpen = false;

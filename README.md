@@ -97,7 +97,7 @@ Windows 10 or later, x64. No installation needed.
 | Right-click the title, body, or image | Open actions for that area |
 | `Ctrl` + mouse wheel | Resize body text, title text, or the image under the pointer |
 | Click a checkbox | Toggle task completion |
-| Open **Note list** from the tray or a note's title menu | Search notes and manage their visibility |
+| Open **Search and list notes** from the tray or a note's title menu | Search notes and manage their visibility |
 
 The body and title autosave while editing. `Esc` keeps your changes. **Hide** keeps a note; **Delete** removes it.
 

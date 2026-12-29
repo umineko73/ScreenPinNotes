@@ -140,7 +140,7 @@
     <value>Hide all notes</value>
   </data>
   <data name="TrayNoteManager" xml:space="preserve">
-    <value>Note list...</value>
+    <value>Search and list notes...</value>
   </data>
   <data name="TrayHiddenNotes" xml:space="preserve">
     <value>Hidden notes</value>

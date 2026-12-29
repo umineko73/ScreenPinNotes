@@ -140,7 +140,7 @@
     <value>付箋をすべて非表示</value>
   </data>
   <data name="TrayNoteManager" xml:space="preserve">
-    <value>付箋一覧...</value>
+    <value>付箋の検索・一覧...</value>
   </data>
   <data name="TrayHiddenNotes" xml:space="preserve">
     <value>非表示の付箋</value>
