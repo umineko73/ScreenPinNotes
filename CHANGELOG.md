@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.23 (2026-12-29)
+
+### What's new
+
+- Reminders are calmer: a due note shifts to a deeper shade of its own color and keeps a light tint and a bell until you click it, instead of blinking orange.
+- Notes show when their next reminder is due.
+- Windows notifications include the beginning of the note's text, and clicking one opens that note. You can turn the text off under **Settings → Behavior**.
+- **Notify for hidden notes too**: turn it off under **Settings → Behavior** to hold reminders of hidden notes until you show them.
+- Open the note list and settings by right-clicking a note's title.
+- The note list is now **Search and list notes...** in the menus, and you can type a search as soon as it opens.
+
+### Fixes
+
+- Earlier texts of a note are now tidied up when you exit while editing, and are kept if you set the number to 0 during an edit.
+
 ## 0.2.22 (2026-12-28)
 
 ### What's new
