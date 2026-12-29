@@ -167,13 +167,13 @@ Configure a reminder from a note's context menu or the **Note list**. Choose a d
 
 Click a Windows notification to open the note list. Simultaneous reminders share a notification. Optionally enable the alert window, shown in the note's color and icon, with 5-, 15-, or 60-minute snooze, **Open note**, and **Done**. Snoozing preserves the recurring time.
 
-**Flash the note for 30 seconds** is enabled by default. It shows hidden notes and slowly pulses the whole note in orange (the text stays readable through it). The flashing note comes in front of other apps' windows; turn this off under **Settings → Behavior → Reminders**. Other notes stay where they are. Clicking, typing, or hiding the note stops the effect. Windows notifications, snooze alerts, flashing, and a sound can be combined; flashing alone or a sound alone is also supported.
+**Highlight the note** is enabled by default. It shows hidden notes and softly shifts the background toward the note's own accent color three times, then stops moving and leaves a light tint, a thin edge, and a bell. The reminder note comes in front of other apps' windows; turn this off under **Settings → Behavior → Reminders**. Other notes stay where they are. Clicking, typing, or hiding the note clears it. Windows notifications, snooze alerts, the highlight, and a sound can be combined, or used alone. Clicking the Windows notification brings that note to the front (or opens the note list when several are due at once).
 
 **Repeat a sound for 30 seconds** is on by default for new reminders. Pick the sound under **Settings → Behavior → Reminder sound** from the Windows sounds (the .wav files in `C:\Windows\Media`), and use **Play** to hear it.
 
-Change how long the flashing and the sound last under **Settings → Behavior → Flash and sound length (seconds)** (30 by default, 1-600). Clicking the note or pressing a key stops both right away. When the alert window is shown, closing it stops the sound.
+Change how long the sound lasts under **Settings → Behavior → Sound length (seconds)** (30 by default, 1-600). Clicking the note or pressing a key stops it right away and clears the highlight. When the alert window is shown, closing it does the same.
 
-Turning off **Animation effects** in Windows (**Settings → Accessibility → Visual effects**) also turns off motion in the app, such as collapsing notes and opening menus. Reminders and update notices then stay lit for the same length of time instead of flashing.
+Turning off **Animation effects** in Windows (**Settings → Accessibility → Visual effects**) also turns off motion in the app, such as collapsing notes and opening menus. Reminders then start with the tint, edge, and bell, and update notices stay lit for the same length of time instead of flashing.
 
 The app must be running in the tray. Missed reminders are delivered once on restart or resume. Windows notification settings control the notification banner and its own sound.
 

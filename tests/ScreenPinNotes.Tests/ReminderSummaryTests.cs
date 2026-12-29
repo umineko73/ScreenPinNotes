@@ -41,13 +41,13 @@ public class ReminderSummaryTests
     [Fact]
     public void Describe_Once_Japanese()
         => Assert.Equal(
-            "次回: 2030/05/01 09:30\n繰り返し: 1回のみ\n通知: Windowsの通知・付箋を点滅",
+            "次回: 2030/05/01 09:30\n繰り返し: 1回のみ\n通知: Windowsの通知・付箋を目立たせる",
             ReminderSummary.Describe(Settings(), "ja"));
 
     [Fact]
     public void Describe_Once_English()
         => Assert.Equal(
-            "Next: 2030/05/01 09:30\nRepeat: Once\nNotify: Windows notification, Flash the note",
+            "Next: 2030/05/01 09:30\nRepeat: Once\nNotify: Windows notification, Highlight the note",
             ReminderSummary.Describe(Settings(), "en"));
 
     // 曜日は設定画面と同じ月曜始まりで並べ、第n週を選んでいればそれも添える。
@@ -97,8 +97,8 @@ public class ReminderSummaryTests
         var settings = Settings();
         settings.PlaySound = true;
 
-        Assert.EndsWith("通知: Windowsの通知・付箋を点滅・サウンド", ReminderSummary.Describe(settings, "ja"));
-        Assert.EndsWith("Notify: Windows notification, Flash the note, Sound", ReminderSummary.Describe(settings, "en"));
+        Assert.EndsWith("通知: Windowsの通知・付箋を目立たせる・サウンド", ReminderSummary.Describe(settings, "ja"));
+        Assert.EndsWith("Notify: Windows notification, Highlight the note, Sound", ReminderSummary.Describe(settings, "en"));
     }
 
     // 通知方法が1つも残っていない古い設定でも、見出しだけの行を作らない。

@@ -93,7 +93,7 @@ public sealed class AppSettings
     public int NoteHistoryCount { get; set; } = 3;
     public const int MaxNoteHistoryCount = 10;
     /// <summary>
-    /// リマインダーで付箋を点滅させるとき、その付箋を他のアプリの窓より前に出すか。
+    /// リマインダーで付箋を目立たせるとき、その付箋を他のアプリの窓より前に出すか。
     /// 外部ファイルの更新を知らせる点滅では前に出さない。
     /// </summary>
     public bool BringReminderNoteToFront { get; set; } = true;
@@ -103,7 +103,7 @@ public sealed class AppSettings
     /// </summary>
     public string ReminderSound { get; set; } = ScreenPinNotes.Services.ReminderSound.DefaultSound;
     /// <summary>
-    /// リマインダーで付箋を点滅させ、音を繰り返す長さ（秒）。付箋のクリックやキー入力で途中で止まる。
+    /// リマインダーの音を繰り返す長さ（秒）。付箋のクリックやキー入力で途中で止まる。
     /// </summary>
     public int ReminderAlertSeconds { get; set; } = DefaultReminderAlertSeconds;
     public const int DefaultReminderAlertSeconds = 30;
@@ -315,7 +315,7 @@ public sealed class AppSettings
             ? 0 : Math.Clamp(ExternalFile.BackgroundCheckIntervalMs, 1000, 3_600_000);
 
         HoverOpacityBoostPercent = Math.Clamp(HoverOpacityBoostPercent, 0, 90);
-        // 0 だと点滅も音も一瞬で終わり、気付けない。上限は止め忘れても鳴り続けない程度の10分。
+        // 0 だと音が一瞬で終わり、気付けない。上限は止め忘れても鳴り続けない程度の10分。
         ReminderAlertSeconds = Math.Clamp(ReminderAlertSeconds, 1, MaxReminderAlertSeconds);
         NoteHistoryCount = Math.Clamp(NoteHistoryCount, 0, MaxNoteHistoryCount);
         MaxNoteContentBytes = Math.Max(1024, MaxNoteContentBytes);

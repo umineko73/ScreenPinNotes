@@ -128,7 +128,7 @@ public sealed class ReminderDialog : Window
         _alert.Content = LocalizationService.T("ReminderShowAlert");
         _alert.IsChecked = current?.ShowAlert ?? false;
         var alertSeconds = App.Current.Settings.ReminderAlertSeconds;
-        _flash.Content = string.Format(LocalizationService.T("ReminderFlashNote"), alertSeconds);
+        _flash.Content = LocalizationService.T("ReminderFlashNote");
         _flash.IsChecked = current?.FlashNote ?? true;
         _sound.Content = string.Format(LocalizationService.T("ReminderPlaySound"), alertSeconds);
         _sound.IsChecked = current?.PlaysSound ?? true;

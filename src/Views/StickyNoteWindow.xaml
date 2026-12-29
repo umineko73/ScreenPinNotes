@@ -73,6 +73,12 @@
                 <RowDefinition Height="*"/>    <!-- コンテンツ -->
             </Grid.RowDefinitions>
 
+            <!-- リマインダーの色。本文の後ろに敷くので、文字にも画像にもかぶらない。 -->
+            <Border x:Name="ReminderTint" Grid.RowSpan="2" Panel.ZIndex="-1"
+                    Background="{Binding ReminderBrush}"
+                    CornerRadius="{Binding NoteFlashCornerRadius}"
+                    Opacity="0" IsHitTestVisible="False"/>
+
             <!-- タイトルバー：閉じた表示/開いた表示ボタン + タイトル -->
             <Grid x:Name="TitleBar"
                   Grid.Row="0" Height="{Binding TitleBarHeight}" Background="{Binding TitleBarBrush}"
@@ -97,6 +103,11 @@
                          幅はリサイズ枠より少し広く、ApplySettings で合わせる。 -->
                     <ColumnDefinition x:Name="TitleBarEndGap" Width="6"/>
                 </Grid.ColumnDefinitions>
+
+                <!-- タイトルバーは地の色を持つので、後ろの ReminderTint が隠れる。同じ色をここにも敷く。 -->
+                <Border x:Name="ReminderTitleTint" Grid.ColumnSpan="10" Panel.ZIndex="-1"
+                        Background="{Binding ReminderBrush}"
+                        Opacity="0" IsHitTestVisible="False"/>
 
                 <!-- WPFのTextBlockはカラーフォントを描画しないため、
                      Segoe UI Emojiを画像化して表示する -->
@@ -546,14 +557,32 @@
                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
 
-            <!-- リマインダーは付箋全体を点滅させる。塗りは半透明にして、本文が透けて読めるようにする。 -->
+            <!-- リマインダーの縁とベル。背景の色（ReminderTint）が静まったあとも、押されるまで残す。 -->
             <Border x:Name="ReminderFlashBorder" Grid.RowSpan="2" Panel.ZIndex="100"
-                    BorderBrush="#FF9800" BorderThickness="4" Background="#73FF9800"
+                    BorderBrush="{Binding ReminderBrush}" BorderThickness="2"
                     CornerRadius="{Binding NoteFlashCornerRadius}"
-                    Opacity="0" IsHitTestVisible="False"/>
+                    Opacity="0" IsHitTestVisible="False">
+                <Border Width="20" Height="20" CornerRadius="10" Margin="0,2,2,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Background="{Binding ReminderBrush}">
+                    <Border.Style>
+                        <!-- ホバーで出る折りたたみボタンと同じ場所なので、出ている間は譲る。 -->
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMouseOver, ElementName=TitleBar}" Value="True">
+                                    <Setter Property="Visibility" Value="Hidden"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{x:Static services:UiIcons.Ringer}" FontFamily="{x:Static services:UiIcons.Font}"
+                               FontSize="11" Foreground="{Binding ReminderGlyphBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </Border>
 
-            <!-- 外部ファイルが更新されたときに1回だけ光る枠。リマインダーの
-                 点滅（オレンジ・太め・10秒）と取り違えないよう、色も太さも変えてある。
+            <!-- 外部ファイルが更新されたときに1回だけ光る枠。リマインダー
+                 （付箋の色の縁とベルが残る）と取り違えないよう、色を変えてある。
                  ERROR / FATAL が届いたときは、コードから塗りを足して付箋全体を点滅させる。 -->
             <!-- 畳んだ位置の影（FoldedPositionGhost）にマウスが乗っているあいだ、どの付箋の影かを示す縁取り。 -->
             <Border x:Name="FoldedGhostHighlight" Grid.RowSpan="2" Panel.ZIndex="98"

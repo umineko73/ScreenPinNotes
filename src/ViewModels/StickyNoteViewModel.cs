@@ -663,6 +663,21 @@ public class StickyNoteViewModel : INotifyPropertyChanged
         private set { _noteBorderBrush = value; OnPropertyChanged(); }
     }
 
+    // リマインダーの知らせの色（NoteAppearance.ReminderBrush）と、その上のベルの色。
+    private WpfBrush _reminderBrush = WpfBrushes.Transparent;
+    public WpfBrush ReminderBrush
+    {
+        get => _reminderBrush;
+        private set { _reminderBrush = value; OnPropertyChanged(); }
+    }
+
+    private WpfBrush _reminderGlyphBrush = WpfBrushes.Transparent;
+    public WpfBrush ReminderGlyphBrush
+    {
+        get => _reminderGlyphBrush;
+        private set { _reminderGlyphBrush = value; OnPropertyChanged(); }
+    }
+
     // ホバーで出る縁。枠の色が「なじむ色」のときは付箋の外枠とそろえる。
     private bool UsesBlendBorder => string.Equals(
         _settings.NoteBorderColor, AppSettings.NoteBorderBlend, StringComparison.OrdinalIgnoreCase);
@@ -763,6 +778,8 @@ public class StickyNoteViewModel : INotifyPropertyChanged
         TitleBarForeground = appearance.TitleBarForeground;
         TextForeground = appearance.TextForeground;
         NoteBorderBrush = appearance.NoteBorderBrush;
+        ReminderBrush = appearance.ReminderBrush;
+        ReminderGlyphBrush = appearance.ReminderGlyphBrush;
         OnPropertyChanged(nameof(HoverButtonBorderBrush));
         OnPropertyChanged(nameof(HoverOverlayBorderBrush));
         EndOfTextShadeBrush = EndOfTextShade();

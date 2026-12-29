@@ -81,24 +81,31 @@ public class MotionTests
         Assert.Equal(260, note.Window.ViewModel.Model.Height, 1.0);
     }
 
-    // 知らせそのものは消さない。点滅させずに色を出したままにし、クリックで止められる。
+    // 数回だけ色が動いて静まり、縁・ベル・薄い色は止めるまで残る。動きがオフなら初めから静まった姿にする。
     [WpfTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ReminderFlash_StaysLitInsteadOfPulsingWhenMotionIsOff(bool enabled)
+    public async Task ReminderHighlight_SettlesAndStaysUntilStopped(bool enabled)
     {
         WpfApplicationFixture.Ensure();
         using var _ = new MotionScope(enabled);
         using var note = new NoteScope(new StickyNote());
         var flash = (Border)note.Window.FindName("ReminderFlashBorder");
-        note.Window.FlashForReminder(TimeSpan.FromSeconds(30));
+        var tint = (Border)note.Window.FindName("ReminderTint");
+        note.Window.FlashForReminder();
         var seen = new List<double>();
-        for (var i = 0; i < 12; i++) { await Task.Delay(50); seen.Add(flash.Opacity); }
-        if (enabled) Assert.True(seen.Max() - seen.Min() > 0.3, string.Join(" ", seen));
-        else Assert.All(seen, opacity => Assert.Equal(1.0, opacity));
+        for (var i = 0; i < 12; i++) { await Task.Delay(50); seen.Add(tint.Opacity); }
+        if (enabled) Assert.True(seen.Max() - seen.Min() > 0.1, string.Join(" ", seen));
+        else Assert.All(seen, opacity => Assert.Equal(StickyNoteWindow.ReminderTintRest, opacity));
+        await Task.Delay(enabled ? 2600 : 0);
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.Equal((StickyNoteWindow.ReminderTintRest, 1.0), (tint.Opacity, flash.Opacity));
+            await Task.Delay(50);
+        }
         note.Call("StopFlashes");
         Assert.False(flash.HasAnimatedProperties);
-        Assert.Equal(0.0, flash.Opacity);
+        Assert.Equal((0.0, 0.0), (tint.Opacity, flash.Opacity));
     }
 
     [WpfTheory]

@@ -175,7 +175,7 @@ public class AppNoteWindowTests
         return false;
     }
 
-    // リマインダーで点滅する付箋は、設定に従ってその付箋だけを他の窓より前に出す。
+    // リマインダーの付箋は、設定に従ってその付箋だけを他の窓より前に出す。
     // 他の付箋は前へ出さない。
     [WpfTheory]
     [InlineData(true)]
@@ -236,9 +236,53 @@ public class AppNoteWindowTests
         }
     }
 
+    // 1件のリマインダーの通知を押したら、その付箋を出す。あとから別の通知が出たら行き先は残さない。
+    [WpfFact]
+    public void ClickingAReminderNotification_ShowsThatNote()
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var tempRoot = Path.Combine(Path.GetTempPath(), "ScreenPinNotes.Tests", Guid.NewGuid().ToString("N"));
+        object? Call(string name, params object?[] args)
+            => typeof(App).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, args);
+        var targetField = typeof(App).GetField("_balloonNoteId", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var storageField = typeof(App).GetField("_storage", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var windows = (List<StickyNoteWindow>)typeof(App).GetField("_windows", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
+        var previous = windows.ToList();
+        var previousStorage = storageField.GetValue(app);
+        var storage = new StorageService(tempRoot);
+        var note = new StickyNote { IsHidden = true };
+        var window = new StickyNoteWindow(new StickyNoteViewModel(note, app.Settings), storage);
+        var other = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote { IsHidden = true }, app.Settings), storage);
+        try
+        {
+            windows.Clear();
+            windows.AddRange([other, window]);
+            storageField.SetValue(app, storage);
+            Call("ShowBalloon", 1000, "due", System.Windows.Forms.ToolTipIcon.Info, note.Id);
+            Call("OpenFromBalloon");
+            Assert.True(window.IsVisible);
+            Assert.False(note.IsHidden);
+            Assert.False(other.IsVisible);
+
+            Call("ShowBalloon", 1000, "something else", System.Windows.Forms.ToolTipIcon.Info, null);
+            Assert.Null(targetField.GetValue(app));
+        }
+        finally
+        {
+            targetField.SetValue(app, null);
+            windows.Clear();
+            window.Close();
+            other.Close();
+            windows.AddRange(previous);
+            storageField.SetValue(app, previousStorage);
+            app.ForgetLastActiveNote();
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true);
+        }
+    }
+
     [Theory]
-    [InlineData("ja", "リマインダー", "リマインダーで点滅する付箋を前面に出す")]
-    [InlineData("en", "Reminders", "Bring a flashing reminder note to the front")]
+    [InlineData("ja", "リマインダー", "リマインダーの付箋を前面に出す")]
+    [InlineData("en", "Reminders", "Bring a reminder note to the front")]
     public void BringReminderNoteToFront_IsOnByDefaultAndLocalized(string language, string section, string label)
     {
         Assert.True(new AppSettings().BringReminderNoteToFront);
@@ -246,7 +290,7 @@ public class AppNoteWindowTests
         Assert.Equal(label, LocalizationService.T("SettingsBringReminderNoteToFront", language));
     }
 
-    // 点滅と音は設定の秒数だけ続き、付箋をクリックするとどちらも止まる。
+    // 音は設定の秒数だけ続き、付箋をクリックすると音も付箋の印も止まる。
     [WpfFact]
     public void DueReminderSoundAndFlashStopWhenTheNoteIsClicked()
     {
