@@ -1471,7 +1471,9 @@ public partial class App : System.Windows.Application, INoteWindowHost
     private void DeliverDueReminders()
     {
         var now = DateTime.Now;
-        var due = _windows.Where(w => _reminderDelivery.IsDue(w.ViewModel.Model, now)).ToList();
+        // 知らせない付箋の予定は進めずに残すので、表示されれば次の確認で知らせる。
+        var due = _windows.Where(w => (_settings.NotifyHiddenNotes || !w.ViewModel.Model.IsHidden) &&
+            _reminderDelivery.IsDue(w.ViewModel.Model, now)).ToList();
         var notifications = due.Where(w => w.ViewModel.Model.Reminder!.WindowsNotification).ToList();
         if (notifications.Count > 0 && _trayIcon != null)
         {

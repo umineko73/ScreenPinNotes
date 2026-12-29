@@ -236,6 +236,61 @@ public class AppNoteWindowTests
         }
     }
 
+    // オフなら、非表示の付箋の分は捨てずに取っておき、表示したときに知らせる。
+    // 「すべて隠す」で見えないだけの付箋は、オフでも知らせる。
+    [WpfTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HiddenNoteReminders_FollowTheSetting(bool notify)
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        var tempRoot = Path.Combine(Path.GetTempPath(), "ScreenPinNotes.Tests", Guid.NewGuid().ToString("N"));
+        var storageField = typeof(App).GetField("_storage", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var windows = (List<StickyNoteWindow>)typeof(App).GetField("_windows", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app)!;
+        void Check() => typeof(App).GetMethod("CheckDueReminders", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(app, null);
+        var previous = windows.ToList();
+        var previousStorage = storageField.GetValue(app);
+        var previousSetting = app.Settings.NotifyHiddenNotes;
+        var storage = new StorageService(tempRoot);
+        var due = DateTime.Now.AddMinutes(-1);
+        StickyNoteWindow Note(bool hidden) => new(new StickyNoteViewModel(new StickyNote
+        {
+            IsHidden = hidden,
+            Reminder = new ReminderSettings { NextAt = due, FlashNote = true, ShowAlert = false, PlaySound = false, WindowsNotification = false },
+        }, app.Settings), storage);
+        var hidden = Note(true);
+        var allHidden = Note(false); // 「すべて隠す」のあと
+        try
+        {
+            windows.Clear();
+            windows.AddRange([hidden, allHidden]);
+            storageField.SetValue(app, storage);
+            app.Settings.NotifyHiddenNotes = notify;
+
+            Check();
+            Assert.True(allHidden.IsVisible);
+            Assert.Equal(notify, hidden.IsVisible);
+            Assert.Equal(notify ? null : due, hidden.ViewModel.Model.Reminder!.NextAt);
+
+            if (notify) return;
+            app.ShowNote(hidden.ViewModel.Model.Id);
+            Check();
+            Assert.Null(hidden.ViewModel.Model.Reminder!.NextAt);
+            Assert.True(((System.Windows.Controls.Border)hidden.FindName("ReminderFlashBorder")).HasAnimatedProperties);
+        }
+        finally
+        {
+            app.Settings.NotifyHiddenNotes = previousSetting;
+            windows.Clear();
+            hidden.Close();
+            allHidden.Close();
+            windows.AddRange(previous);
+            storageField.SetValue(app, previousStorage);
+            app.ForgetLastActiveNote();
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true);
+        }
+    }
+
     // 1件のリマインダーの通知を押したら、その付箋を出す。あとから別の通知が出たら行き先は残さない。
     [WpfFact]
     public void ClickingAReminderNotification_ShowsThatNote()
