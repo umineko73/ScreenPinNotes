@@ -658,7 +658,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
     private Views.SettingsWindow? _settingsWindow;
 
-    private void ShowSettingsWindow()
+    public void ShowSettingsWindow()
     {
         if (_settingsWindow is { IsLoaded: true })
         {
@@ -1317,7 +1317,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
         _noteManagerWindow?.RefreshNotes();
     }
 
-    private void ShowNoteManager()
+    public void ShowNoteManager()
     {
         if (_noteManagerWindow != null)
         {

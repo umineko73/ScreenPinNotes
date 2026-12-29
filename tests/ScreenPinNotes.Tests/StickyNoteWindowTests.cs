@@ -984,7 +984,11 @@ public class StickyNoteWindowTests
                 var hide = items.Single(i => Equals(i.Header, LocalizationService.T("HideNote")));
                 Assert.IsType<Separator>(menu.Items[menu.Items.IndexOf(duplicate) - 1]);
                 Assert.Same(hide, menu.Items[menu.Items.IndexOf(duplicate) + 1]);
-                Assert.Equal(LocalizationService.T("Delete"), items.Last().Header);
+                Assert.Equal(LocalizationService.T("Delete"), ((MenuItem)menu.Items[menu.Items.IndexOf(hide) + 1]).Header);
+                // アプリ全体の項目は、区切り線をはさんで一番下に置く。
+                Assert.IsType<Separator>(menu.Items[^3]);
+                Assert.Equal(LocalizationService.T("TrayNoteManager"), ((MenuItem)menu.Items[^2]).Header);
+                Assert.Equal(LocalizationService.T("NoteMenuSettings"), ((MenuItem)menu.Items[^1]).Header);
             }
             var titleMenu = ((FrameworkElement)window.FindName("TitleText")).ContextMenu;
             var titleToggle = titleMenu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, LocalizationService.T("HideTitleBar")));
@@ -994,6 +998,59 @@ public class StickyNoteWindowTests
             Assert.False(window.ViewModel.IsTitleBarHidden);
         }
         finally { window.Close(); }
+    }
+
+    [WpfTheory]
+    [InlineData("TitleText", false, true)]
+    [InlineData("TitleText", true, true)]
+    [InlineData("ContentBox", false, false)]
+    [InlineData("ContentBox", true, true)]
+    [InlineData("BodyEditBox", false, false)]
+    [InlineData("BodyEditBox", true, true)]
+    public void AppItems_AppearInTheBodyMenusOnlyWhileTheTitleBarIsHidden(string owner, bool titleBarHidden, bool shown)
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote(), new AppSettings()), new StorageService(temp.Path));
+        try
+        {
+            var menu = ((FrameworkElement)window.FindName(owner)).ContextMenu;
+            // メニューは作り直さないので、途中で切り替えても次に開いたときに合っていること。
+            foreach (var hidden in new[] { !titleBarHidden, titleBarHidden })
+            {
+                window.ViewModel.IsTitleBarHidden = hidden;
+                menu.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent));
+            }
+            var expected = shown ? Visibility.Visible : Visibility.Collapsed;
+            Assert.All(new[] { menu.Items[^3], menu.Items[^2], menu.Items[^1] },
+                item => Assert.Equal(expected, ((FrameworkElement)item!).Visibility));
+        }
+        finally { window.Close(); }
+    }
+
+    [WpfTheory]
+    [InlineData("TrayNoteManager", "_noteManagerWindow")]
+    [InlineData("NoteMenuSettings", "_settingsWindow")]
+    public void AppItems_OpenTheirWindow(string key, string fieldName)
+    {
+        var app = (App)WpfApplicationFixture.Ensure();
+        using var temp = new TempDataDirectory();
+        var field = typeof(App).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var window = new StickyNoteWindow(new StickyNoteViewModel(new StickyNote(), new AppSettings()), new StorageService(temp.Path), app);
+        try
+        {
+            window.Show();
+            var item = ((FrameworkElement)window.FindName("TitleText")).ContextMenu.Items.OfType<MenuItem>()
+                .Single(i => Equals(i.Header, LocalizationService.T(key)));
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Assert.True(Assert.IsAssignableFrom<Window>(field.GetValue(app)).IsVisible);
+        }
+        finally
+        {
+            (field.GetValue(app) as Window)?.Close();
+            window.Close();
+        }
     }
 
     // その場で使えない項目は場所ごと出さず、残った区切り線も端に出たり続いたりしない。
@@ -1037,7 +1094,7 @@ public class StickyNoteWindowTests
             for (var i = 1; i < shown.Length; i++)
                 Assert.False(shown[i] is Separator && shown[i - 1] is Separator);
 
-            var delete = (MenuItem)menu.Items[^1];
+            var delete = (MenuItem)menu.Items[^4]; // この下は区切り線・付箋一覧・設定
             Assert.Equal(locked, delete.ActualHeight == 0);
             Assert.Equal(external ? UiIcons.Cancel : UiIcons.Delete, ((TextBlock)delete.Icon).Text);
             Assert.Equal(order, menu.Items.Cast<object>());

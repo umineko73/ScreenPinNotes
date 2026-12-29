@@ -193,6 +193,7 @@ public partial class StickyNoteWindow
         hideItem.Click += (_, _) => _host?.HideNote(ViewModel.Model.Id);
         cm.Items.Add(hideItem);
         cm.Items.Add(deleteItem);
+        AddAppItems(cm, onlyWhenTitleBarHidden: true);
         cm.Opened += (_, _) =>
         {
             hideTitleBarItem.IsChecked = ViewModel.IsTitleBarHidden;
@@ -269,6 +270,7 @@ public partial class StickyNoteWindow
         cm.Items.Add(BuildDuplicateNoteMenuItem());
         cm.Items.Add(hideItem);
         cm.Items.Add(deleteItem);
+        AddAppItems(cm, onlyWhenTitleBarHidden: true);
         cm.Opened += (_, _) =>
         {
             editHideTitleBarItem.IsChecked = ViewModel.IsTitleBarHidden;
@@ -387,6 +389,7 @@ public partial class StickyNoteWindow
         cm.Items.Add(BuildDuplicateNoteMenuItem());
         cm.Items.Add(hideItem);
         cm.Items.Add(deleteItem);
+        AddAppItems(cm, onlyWhenTitleBarHidden: false);
         cm.Opened += (_, _) =>
         {
             bool editing = cm.PlacementTarget == TitleEditBox && _isEditMode;
@@ -428,6 +431,26 @@ public partial class StickyNoteWindow
 
     // タイトルバーを隠していると、これらはタイトル右クリックから届かなくなる。
     // 本文の右クリックからも同じ項目を出せるよう、組み立てをここへ切り出す。
+
+    /// <summary>
+    /// 付箋1枚ではなくアプリ全体の画面（付箋一覧・設定）を開く項目。トレイまで行かずに済むよう
+    /// メニューの一番下に置く。長い本文のメニューには、タイトルを右クリックできない付箋でだけ出す。
+    /// <see cref="KeepSeparatorsTidy"/> より前に呼ぶこと。
+    /// </summary>
+    private void AddAppItems(ContextMenu menu, bool onlyWhenTitleBarHidden)
+    {
+        var noteListItem = new MenuItem { Header = LocalizationService.T("TrayNoteManager"), Icon = MenuIcon(UiIcons.List) };
+        var settingsItem = new MenuItem { Header = LocalizationService.T("NoteMenuSettings"), Icon = MenuIcon(UiIcons.Settings) };
+        // 編集中はメニューが閉じるときに入力欄へフォーカスを戻すので、それが済んでから開く。
+        noteListItem.Click += (_, _) => OpenPickerAfterContextMenuClosed(() => _host?.ShowNoteManager());
+        settingsItem.Click += (_, _) => OpenPickerAfterContextMenuClosed(() => _host?.ShowSettingsWindow());
+        menu.Items.Add(new Separator());
+        menu.Items.Add(noteListItem);
+        menu.Items.Add(settingsItem);
+        if (!onlyWhenTitleBarHidden) return;
+        menu.Opened += (_, _) => noteListItem.Visibility = settingsItem.Visibility =
+            ViewModel.IsTitleBarHidden ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private MenuItem BuildDuplicateNoteMenuItem()
     {
