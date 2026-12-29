@@ -1323,6 +1323,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
         {
             _noteManagerWindow.RefreshNotes();
             _noteManagerWindow.Activate();
+            _noteManagerWindow.FocusSearch();
             return;
         }
 
@@ -1330,6 +1331,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
         _noteManagerWindow.Closed += (_, _) => _noteManagerWindow = null;
         _noteManagerWindow.Show();
         _noteManagerWindow.Activate();
+        _noteManagerWindow.FocusSearch();
     }
 
     private void ReloadNoteWindowsFromStorage(bool showEmptyStorageMessage = true)
