@@ -253,6 +253,10 @@ public sealed class NoteAppearance
     public WpfBrush TitleBarForeground { get; private set; } = WpfBrushes.Transparent;
     public WpfBrush TextForeground { get; private set; } = WpfBrushes.Transparent;
     public WpfBrush NoteBorderBrush { get; private set; } = WpfBrushes.Transparent;
+    /// <summary>リマインダーの知らせに使う色。付箋自身のアクセント色で、半透明の付箋でも濃いまま。</summary>
+    public WpfBrush ReminderBrush { get; private set; } = WpfBrushes.Transparent;
+    /// <summary><see cref="ReminderBrush"/> の上に置くベルの色。</summary>
+    public WpfBrush ReminderGlyphBrush { get; private set; } = WpfBrushes.Transparent;
 
     private void UpdateBrushes()
     {
@@ -275,6 +279,10 @@ public sealed class NoteAppearance
         TitleBarBrush = new WpfSolidBrush(WithOpacity(titleBar));
         TitleBarForeground = new WpfSolidBrush(titleText);
         TextForeground = new WpfSolidBrush(text);
+        // 背景とアクセントの明るさが近い自作の色では、縁もベルも見えなくなるので本文の色で知らせる。
+        var reminder = Math.Abs(Luma(header) - Luma(background)) < 0.15 ? text : header;
+        ReminderBrush = new WpfSolidBrush(reminder);
+        ReminderGlyphBrush = new WpfSolidBrush(Luma(reminder) > 0.6 ? WpfColor.FromRgb(17, 24, 39) : WpfColor.FromRgb(255, 255, 255));
         UpdateNoteBorderBrush(header);
     }
 

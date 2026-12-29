@@ -251,7 +251,7 @@ public class ReminderDialogTests
             // 何秒続くかは設定画面の値を出す。
             var seconds = App.Current.Settings.ReminderAlertSeconds;
             Assert.Equal(string.Format(LocalizationService.T("ReminderPlaySound"), seconds), Field<CheckBox>(dialog, "_sound").Content);
-            Assert.Equal(string.Format(LocalizationService.T("ReminderFlashNote"), seconds), Field<CheckBox>(dialog, "_flash").Content);
+            Assert.Equal(LocalizationService.T("ReminderFlashNote"), Field<CheckBox>(dialog, "_flash").Content);
             Field<CheckBox>(dialog, "_windows").IsChecked = false;
             Field<CheckBox>(dialog, "_alert").IsChecked = false;
             Field<CheckBox>(dialog, "_flash").IsChecked = false;

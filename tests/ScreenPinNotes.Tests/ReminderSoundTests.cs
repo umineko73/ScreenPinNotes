@@ -79,13 +79,13 @@ public sealed class ReminderSoundTests : IDisposable
         => Assert.Equal(expected, new ReminderSettings { ShowAlert = showAlert, PlaySound = playSound }.PlaysSound);
 
     [Theory]
-    [InlineData("ja", "リマインダーの音", "サウンドを30秒間繰り返す（音は設定画面で選択）", "付箋を30秒間点滅（非表示の付箋も表示）", "サウンド", "点滅・サウンドの長さ（秒）")]
-    [InlineData("en", "Reminder sound", "Repeat a sound for 30 seconds (chosen in Settings)", "Flash the note for 30 seconds (shows hidden notes)", "Sound", "Flash and sound length (seconds)")]
+    [InlineData("ja", "リマインダーの音", "サウンドを30秒間繰り返す（音は設定画面で選択）", "付箋を目立たせる（クリックするまで。非表示の付箋も表示）", "サウンド", "サウンドの長さ（秒）")]
+    [InlineData("en", "Reminder sound", "Repeat a sound for 30 seconds (chosen in Settings)", "Highlight the note until you click it (shows hidden notes)", "Sound", "Sound length (seconds)")]
     public void Strings_AreLocalized(string language, string setting, string option, string flash, string method, string length)
     {
         Assert.Equal(setting, LocalizationService.T("SettingsReminderSound", language));
         Assert.Equal(option, string.Format(LocalizationService.T("ReminderPlaySound", language), 30));
-        Assert.Equal(flash, string.Format(LocalizationService.T("ReminderFlashNote", language), 30));
+        Assert.Equal(flash, LocalizationService.T("ReminderFlashNote", language));
         Assert.Equal(method, LocalizationService.T("ReminderMethodSound", language));
         Assert.Equal(length, LocalizationService.T("SettingsReminderAlertSeconds", language));
         Assert.NotEqual("SettingsReminderAlertSecondsHint", LocalizationService.T("SettingsReminderAlertSecondsHint", language));

@@ -213,6 +213,34 @@ public class NoteAppearanceTests
         Assert.Equal(ColorOf(yellow.BackgroundBrush), ColorOf(broken.BackgroundBrush));
     }
 
+    // リマインダーの色が最も濃いときも、どの付箋の色でも本文が読め、縁とベルが見える。
+    [Fact]
+    public void ReminderColors_StayReadableOnEveryPreset()
+    {
+        static double Luma(Color c) => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
+        foreach (var key in NoteAppearance.Palettes.SelectMany(p => p.Light.Concat(p.Dark)).Select(c => c.Key))
+        {
+            var look = new NoteAppearance(new StickyNote { ColorKey = key, OpacityPercent = 40 }, new AppSettings());
+            var (accent, back) = (ColorOf(look.ReminderBrush), ColorOf(look.BackgroundBrush));
+            Assert.Equal(255, accent.A); // 半透明の付箋でも、知らせは薄くしない
+            var peak = Luma(back) + (Luma(accent) - Luma(back)) * ScreenPinNotes.Views.StickyNoteWindow.ReminderTintPeak;
+            Assert.True(Math.Abs(peak - Luma(ColorOf(look.TextForeground))) > 0.4, key);
+            Assert.True(Math.Abs(Luma(accent) - Luma(back)) > 0.15, key);
+            Assert.True(Math.Abs(Luma(accent) - Luma(ColorOf(look.ReminderGlyphBrush))) > 0.35, key);
+        }
+    }
+
+    [Fact]
+    public void ReminderColor_FallsBackToTheTextWhenTheAccentWouldNotShow()
+    {
+        var note = new StickyNote
+        {
+            ColorKey = NoteAppearance.CustomColorKey, CustomBackgroundColor = "#FFF8E0", CustomAccentColor = "#FFF0D0",
+        };
+        var look = new NoteAppearance(note, new AppSettings());
+        Assert.Equal(ColorOf(look.TextForeground), ColorOf(look.ReminderBrush));
+    }
+
     private static Color ColorOf(System.Windows.Media.Brush brush) => Assert.IsType<SolidColorBrush>(brush).Color;
 
     private static void AssertReadable(System.Windows.Media.Brush background, System.Windows.Media.Brush foreground)

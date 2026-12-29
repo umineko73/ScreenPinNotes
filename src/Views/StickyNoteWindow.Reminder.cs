@@ -42,23 +42,44 @@ public partial class StickyNoteWindow
         Topmost = false;
     }
 
+    /// <summary>リマインダーで背景の色を変える回数。</summary>
+    private const int ReminderPulseCount = 3;
+    /// <summary>背景に敷く色の、最も濃いときと、静まったあとの濃さ。</summary>
+    internal const double ReminderTintPeak = 0.38, ReminderTintRest = 0.14;
+    /// <summary>色が濃くなる、または静まるまでの時間。</summary>
+    private static readonly TimeSpan ReminderPulseHalfPeriod = TimeSpan.FromSeconds(0.45);
+
     /// <summary>
-    /// リマインダーで付箋全体を <paramref name="duration"/> のあいだ点滅させる（既定は
-    /// <see cref="Models.AppSettings.DefaultReminderAlertSeconds"/> 秒）。クリック・キー入力・非表示で止まる。
+    /// リマインダーで付箋を目立たせる。背景が付箋自身のアクセント色へ数回ふわっと変わり、
+    /// そのあとは動かずに薄い色・縁・ベルを残す。クリック・キー入力・非表示で消える。
+    /// 席を外していても戻ったときに分かるよう、時間では消さない。
     /// </summary>
-    public void FlashForReminder(TimeSpan? duration = null)
+    public void FlashForReminder()
     {
         if (_isClosed || !IsVisible) return;
-        var length = duration ?? TimeSpan.FromSeconds(Models.AppSettings.DefaultReminderAlertSeconds);
-        var pulse = Motion.Enabled
-            ? new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.5))
-            {
-                AutoReverse = true,
-                RepeatBehavior = new RepeatBehavior(length),
-                FillBehavior = FillBehavior.Stop,
-            }
-            : Steady(length);
-        ReminderFlashBorder.BeginAnimation(UIElement.OpacityProperty, pulse);
+        ReminderTint.BeginAnimation(UIElement.OpacityProperty, ReminderPulse());
+        ReminderTitleTint.BeginAnimation(UIElement.OpacityProperty, ReminderPulse());
+        ReminderFlashBorder.BeginAnimation(UIElement.OpacityProperty,
+            new DoubleAnimation(Motion.Enabled ? 0 : 1, 1, ReminderPulseHalfPeriod));
+    }
+
+    // 動きがオフなら、初めから静まったあとの濃さにする。
+    private static DoubleAnimationUsingKeyFrames ReminderPulse()
+    {
+        var pulse = new DoubleAnimationUsingKeyFrames();
+        if (!Motion.Enabled)
+        {
+            pulse.KeyFrames.Add(new DiscreteDoubleKeyFrame(ReminderTintRest, TimeSpan.Zero));
+            return pulse;
+        }
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        pulse.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, TimeSpan.Zero));
+        for (var i = 0; i < ReminderPulseCount; i++)
+        {
+            pulse.KeyFrames.Add(new EasingDoubleKeyFrame(ReminderTintPeak, ReminderPulseHalfPeriod * (2 * i + 1), ease));
+            pulse.KeyFrames.Add(new EasingDoubleKeyFrame(ReminderTintRest, ReminderPulseHalfPeriod * (2 * i + 2), ease));
+        }
+        return pulse;
     }
 
     /// <summary>
@@ -198,11 +219,13 @@ public partial class StickyNoteWindow
         return animation;
     }
 
-    // リマインダーの音もこの付箋が鳴らしているものなら一緒に止める。点滅なしで音だけの
+    // リマインダーの音もこの付箋が鳴らしているものなら一緒に止める。印を出さず音だけの
     // リマインダーでも、付箋のクリックで止められるように。
-    private void StopFlashes()
+    internal void StopFlashes()
     {
         ReminderSound.StopFor(this);
+        ReminderTint.BeginAnimation(UIElement.OpacityProperty, null);
+        ReminderTitleTint.BeginAnimation(UIElement.OpacityProperty, null);
         ReminderFlashBorder.BeginAnimation(UIElement.OpacityProperty, null);
         UpdateFlashBorder.BeginAnimation(UIElement.OpacityProperty, null);
         RootBorder.BeginAnimation(System.Windows.Controls.Border.BackgroundProperty, null);

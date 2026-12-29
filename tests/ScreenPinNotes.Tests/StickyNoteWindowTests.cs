@@ -790,14 +790,19 @@ public class StickyNoteWindowTests
             var overlay = (Border)window.FindName("ReminderFlashBorder");
             Assert.True(overlay.HasAnimatedProperties);
             Assert.False(overlay.IsHitTestVisible);
-            // 枠だけでなく付箋全体を塗って点滅させる。本文が透けるよう半透明にする。
-            var fill = Assert.IsType<SolidColorBrush>(overlay.Background);
-            Assert.InRange(fill.Color.A, 1, 254);
+            // 色は本文の後ろに敷き、文字や画像の上には塗らない。色は付箋自身のアクセント色。
+            Assert.Null(overlay.Background);
+            var tint = (Border)window.FindName("ReminderTint");
+            var titleTint = (Border)window.FindName("ReminderTitleTint");
+            Assert.True(tint.HasAnimatedProperties && titleTint.HasAnimatedProperties);
+            Assert.True(System.Windows.Controls.Panel.GetZIndex(tint) < 0);
+            Assert.Equal(NoteAppearance.ResolveColors(note).Accent, ((SolidColorBrush)tint.Background).Color);
             Assert.Equal(65, note.OpacityPercent);
             Assert.Equal("body", note.Content);
             window.Hide();
             Assert.False(overlay.HasAnimatedProperties);
             Assert.Equal(0, overlay.Opacity);
+            Assert.Equal((0.0, 0.0), (tint.Opacity, titleTint.Opacity));
             window.Show();
             Assert.Equal(0, overlay.Opacity);
         }

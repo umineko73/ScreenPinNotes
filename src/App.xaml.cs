@@ -191,7 +191,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
         var newNoteHotkeyApplied = TrySetNewNoteHotkey(_settings.NewNoteHotkey);
         var clipboardNoteHotkeyApplied = TrySetClipboardNoteHotkey(_settings.ClipboardNoteHotkey);
         if (!newNoteHotkeyApplied || !clipboardNoteHotkeyApplied)
-            _trayIcon?.ShowBalloonTip(5000, "ScreenPinNotes", LocalizationService.T("HotkeyUnavailable"), ToolTipIcon.Warning);
+            ShowBalloon(5000, LocalizationService.T("HotkeyUnavailable"), ToolTipIcon.Warning);
 
         var notes = LoadOrCreateInitialNotes(showEmptyStorageMessage: false);
         if (settingsLoad.HasErrors)
@@ -318,9 +318,8 @@ public partial class App : System.Windows.Application, INoteWindowHost
 
         try
         {
-            _trayIcon.ShowBalloonTip(
+            ShowBalloon(
                 3000,
-                "ScreenPinNotes",
                 $"処理中にエラーが発生しました。詳細はログを確認してください。\n{ErrorReporter.LogPath}",
                 ToolTipIcon.Warning);
         }
@@ -361,7 +360,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
             Text = "ScreenPinNotes",
             Visible = true,
         };
-        _trayIcon.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(ShowNoteManager);
+        _trayIcon.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(OpenFromBalloon);
         // 右クリックのメニューは付箋と同じ WPF のメニューで開く（Views/TrayMenu.cs）。
         _trayIcon.MouseUp += (_, e) =>
         {
@@ -1098,7 +1097,36 @@ public partial class App : System.Windows.Application, INoteWindowHost
     }
 
     private void ShowTrayNotice(string message)
-        => _trayIcon?.ShowBalloonTip(3000, "ScreenPinNotes", message, ToolTipIcon.Info);
+        => ShowBalloon(3000, message, ToolTipIcon.Info);
+
+    /// <summary>最後に出した通知が指す付箋。リマインダー1件の通知でなければ null。</summary>
+    private string? _balloonNoteId;
+
+    /// <summary>Windows の通知は必ずここから出す。前の通知の行き先が残ると、別の付箋が開いてしまう。</summary>
+    private void ShowBalloon(int timeoutMs, string message, ToolTipIcon icon, string? noteId = null)
+    {
+        _balloonNoteId = noteId;
+        _trayIcon?.ShowBalloonTip(timeoutMs, "ScreenPinNotes", message, icon);
+    }
+
+    /// <summary>通知を押したときの行き先。付箋が1つに決まればそれを出し、そうでなければ付箋一覧を開く。</summary>
+    private void OpenFromBalloon()
+    {
+        if (Exiting) return;
+        if (_balloonNoteId is not { } id || Workspace.Find(id) is not { } window)
+        {
+            ShowNoteManager();
+            return;
+        }
+        // 付箋を押せない間（通知ウィンドウなど）は、その上に付箋をかぶせない。
+        if (!window.IsEnabled)
+        {
+            Windows.OfType<ReminderAlertWindow>().FirstOrDefault(w => w.IsVisible)?.Activate();
+            return;
+        }
+        RevealForReminder(window, bringToFront: true);
+        window.Activate();
+    }
 
     private StickyNote CreateNewNote(StickyNote? template, double? x, double? y, double? scale)
     {
@@ -1443,7 +1471,9 @@ public partial class App : System.Windows.Application, INoteWindowHost
             // One Windows banner for simultaneous reminders, so later notices do not replace earlier ones.
             var message = ReminderDelivery.FormatNotification(notifications.Select(w =>
                 (w.ViewModel.Model.Reminder!.NextAt, w.ViewModel.DisplayTitle)));
-            _trayIcon.ShowBalloonTip(10000, "ScreenPinNotes", message, ToolTipIcon.Info);
+            // 1件だけなら、通知を押したときにその付箋を出す。
+            ShowBalloon(10000, message, ToolTipIcon.Info,
+                notifications.Count == 1 ? notifications[0].ViewModel.Model.Id : null);
         }
         foreach (var win in due)
         {
@@ -1470,7 +1500,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
             if (reminder.FlashNote)
             {
                 RevealForReminder(win, _settings.BringReminderNoteToFront);
-                win.FlashForReminder(alertDuration);
+                win.FlashForReminder();
             }
             // 付箋を出してから鳴らす。表示の切り替えで止まる扱いにならないように。
             if (reminder.PlaysSound)
@@ -1486,8 +1516,8 @@ public partial class App : System.Windows.Application, INoteWindowHost
             RevealForReminder(win, bringToFront: true);
 
             var result = ReminderAlertWindow.ShowFor(win, dueAt);
-            // 通知ウィンドウの間は付箋を押せないので、閉じた時点で音を止める。
-            ReminderSound.StopFor(win);
+            // 通知ウィンドウの間は付箋を押せないので、閉じた時点で音も付箋の印も止める。
+            win.StopFlashes();
             if (result.Snoozed && result.SnoozeDelay is TimeSpan delay)
             {
                 reminder.NextAt = DateTime.Now.Add(delay);
