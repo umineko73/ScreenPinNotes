@@ -54,13 +54,35 @@ public partial class StickyNoteWindow
     /// そのあとは動かずに薄い色・縁・ベルを残す。クリック・キー入力・非表示で消える。
     /// 席を外していても戻ったときに分かるよう、時間では消さない。
     /// </summary>
-    public void FlashForReminder()
+    /// <param name="dueAt">知らせる回の日時。ベルの横に残し、あとから何時の分か分かるようにする。</param>
+    public void FlashForReminder(DateTime? dueAt = null)
     {
         if (_isClosed || !IsVisible) return;
+        ViewModel.SetRemindedAt(dueAt);
         ReminderTint.BeginAnimation(UIElement.OpacityProperty, ReminderPulse());
         ReminderTitleTint.BeginAnimation(UIElement.OpacityProperty, ReminderPulse());
         ReminderFlashBorder.BeginAnimation(UIElement.OpacityProperty,
             new DoubleAnimation(Motion.Enabled ? 0 : 1, 1, ReminderPulseHalfPeriod));
+    }
+
+    /// <summary>長いタイトルでも、日時を出すならこれだけの幅は残す。短いタイトルは全部読めればよい。</summary>
+    private const double MinTitleWidthBesideReminderTime = 90;
+
+    /// <summary>タイトルが読めなくなるほど狭いときは、日時を隠して時計の印だけにする。</summary>
+    private void UpdateReminderTimeVisibility()
+    {
+        if (TitleText.Visibility != Visibility.Visible || TitleText.ActualWidth <= 0) return;
+        var shown = ReminderTime.Visibility == Visibility.Visible;
+        double Measure(string text, System.Windows.Controls.TextBlock like) => new FormattedText(text,
+            System.Globalization.CultureInfo.CurrentCulture, System.Windows.FlowDirection.LeftToRight,
+            new Typeface(like.FontFamily, like.FontStyle, like.FontWeight, like.FontStretch),
+            like.FontSize, System.Windows.Media.Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip).Width;
+        var needed = ReminderTime.Margin.Left + Measure(ViewModel.ReminderTimeText, ReminderTime);
+        var titleNeeds = Math.Min(MinTitleWidthBesideReminderTime, Measure(ViewModel.TitleBarDisplayText, TitleText) + 2);
+        // 日時を隠したときのタイトルの幅で比べる。出し入れで答えが変わらず、行き来しない。
+        var titleWidth = TitleText.ActualWidth + (shown ? ReminderTime.ActualWidth + ReminderTime.Margin.Left : 0);
+        ReminderTime.Visibility = titleWidth - needed >= titleNeeds
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // 動きがオフなら、初めから静まったあとの濃さにする。

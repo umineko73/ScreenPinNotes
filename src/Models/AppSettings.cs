@@ -97,6 +97,8 @@ public sealed class AppSettings
     /// 外部ファイルの更新を知らせる点滅では前に出さない。
     /// </summary>
     public bool BringReminderNoteToFront { get; set; } = true;
+    /// <summary>リマインダーの Windows の通知に付箋の本文を出すか。オフなら時刻とタイトルだけ。</summary>
+    public bool ShowNoteTextInNotifications { get; set; } = true;
     /// <summary>
     /// リマインダーで鳴らす音。Windows のサウンド（%WINDIR%\Media の .wav）のファイル名か、
     /// settings.json に直接書いた .wav の絶対パス。鳴らすかどうかはリマインダーごとに決める。

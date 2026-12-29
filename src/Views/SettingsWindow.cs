@@ -813,8 +813,11 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(Card("SettingsStartup", null, null, SubRows(
             SwitchRow("TrayStartup", () => _settings.StartWithWindows, _app.SetStartWithWindows),
             SwitchRow("SettingsStartHidden", () => _settings.StartHidden, v => _settings.StartHidden = v))));
-        panel.Children.Add(SwitchCard("SettingsReminder", "SettingsBringReminderNoteToFront",
-            () => _settings.BringReminderNoteToFront, v => _settings.BringReminderNoteToFront = v));
+        panel.Children.Add(Card("SettingsReminder", "SettingsReminderNotificationBodyHint", null, SubRows(
+            SwitchRow("SettingsBringReminderNoteToFront",
+                () => _settings.BringReminderNoteToFront, v => _settings.BringReminderNoteToFront = v),
+            SwitchRow("SettingsReminderNotificationBody",
+                () => _settings.ShowNoteTextInNotifications, v => _settings.ShowNoteTextInNotifications = v))));
         panel.Children.Add(Card("SettingsReminderSound", "SettingsReminderSoundHint", BuildReminderSoundPicker()));
         panel.Children.Add(Card("SettingsReminderAlertSeconds", "SettingsReminderAlertSecondsHint", NumberBox(
             () => _settings.ReminderAlertSeconds, v => _settings.ReminderAlertSeconds = v,

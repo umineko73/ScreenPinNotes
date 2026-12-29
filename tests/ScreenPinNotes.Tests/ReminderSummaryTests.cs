@@ -141,4 +141,16 @@ public class ReminderSummaryTests
         viewModel.RefreshReminder();
         Assert.Null(viewModel.ReminderTooltip);
     }
+
+    [Theory]
+    [InlineData("ja", "2026-12-29 09:05", "9:05")]
+    [InlineData("ja", "2026-12-30 09:00", "明日 9:00")]
+    [InlineData("ja", "2027-01-05 15:00", "1/5 15:00")]
+    [InlineData("ja", "2027-12-01 15:00", "2027/12/1 15:00")]
+    [InlineData("ja", "2026-12-28 15:00", "12/28 15:00")]
+    [InlineData("en", "2026-12-30 09:00", "Tomorrow 9:00")]
+    [InlineData("en", "2027-01-05 15:00", "Jan 5 15:00")]
+    [InlineData("en", "2027-12-01 15:00", "Dec 1, 2027 15:00")]
+    public void ShortTime_NamesTheDayOnlyWhenNeeded(string language, string at, string expected)
+        => Assert.Equal(expected, ReminderSummary.DescribeShort(DateTime.Parse(at, System.Globalization.CultureInfo.InvariantCulture), new DateTime(2026, 12, 29, 12, 0, 0), language));
 }

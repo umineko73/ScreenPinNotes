@@ -77,7 +77,7 @@ Normal dragging links expanded and collapsed positions. Use **Align to collapsed
 | `🔗` | Linked to an external file |
 | Padlock | Editing is locked |
 | Link with a slash | Expanded and collapsed positions are separate |
-| Clock | Reminder set; hover anywhere on the note for its next time, repeat, and how it notifies |
+| Clock and time | Reminder set, with its next time (only the clock when the note is narrow); hover anywhere on the note for its next time, repeat, and how it notifies |
 | Text `−` / `＋` | Body font size (the number between shows the current size) |
 | Title `−` / `＋` | Title and single-line font size |
 | `Aa` / smiley / palette (mini toolbar) | Font / icon / color picker |
@@ -165,9 +165,9 @@ Configure a reminder from a note's context menu or the **Note list**. Choose a d
 | Weekly | Start date, time, one or more weekdays, and optionally the 1st–5th weeks (e.g. 1st and 3rd for every other week); a week is the weekday's occurrence in the month |
 | Monthly | Start date, time, and day 1–31 or **Last day**; shorter months use their last day |
 
-Click a Windows notification to open the note list. Simultaneous reminders share a notification. Optionally enable the alert window, shown in the note's color and icon, with 5-, 15-, or 60-minute snooze, **Open note**, and **Done**. Snoozing preserves the recurring time.
+A Windows notification shows the note's title, the time, and the beginning of its text. To keep the text private, turn off **Settings → Behavior → Show the note text in Windows notifications**. Simultaneous reminders share a notification that lists only times and titles. Optionally enable the alert window, shown in the note's color and icon, with 5-, 15-, or 60-minute snooze, **Open note**, and **Done**. Snoozing preserves the recurring time.
 
-**Highlight the note** is enabled by default. It shows hidden notes and softly shifts the background toward the note's own accent color three times, then stops moving and leaves a light tint, a thin edge, and a bell. The reminder note comes in front of other apps' windows; turn this off under **Settings → Behavior → Reminders**. Other notes stay where they are. Clicking, typing, or hiding the note clears it. Windows notifications, snooze alerts, the highlight, and a sound can be combined, or used alone. Clicking the Windows notification brings that note to the front (or opens the note list when several are due at once).
+**Highlight the note** is enabled by default. It shows hidden notes and softly shifts the background toward the note's own accent color three times, then stops moving and leaves a light tint, a thin edge, and a bell with the time. The reminder note comes in front of other apps' windows; turn this off under **Settings → Behavior → Reminders**. Other notes stay where they are. Clicking, typing, or hiding the note clears it. Windows notifications, snooze alerts, the highlight, and a sound can be combined, or used alone. Clicking the Windows notification brings that note to the front (or opens the note list when several are due at once).
 
 **Repeat a sound for 30 seconds** is on by default for new reminders. Pick the sound under **Settings → Behavior → Reminder sound** from the Windows sounds (the .wav files in `C:\Windows\Media`), and use **Play** to hear it.
 
