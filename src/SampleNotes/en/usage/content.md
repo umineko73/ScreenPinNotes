@@ -86,6 +86,7 @@ While editing is locked, the title text cannot be edited and the note cannot be 
 - Convert to Markdown link
 - Resize note to fit images
 - Set / clear a reminder
+- Restore earlier text (from before an edit; the current text is kept too)
 - External-file actions for external-file notes
 - Lock editing
 - Hide
@@ -124,9 +125,20 @@ Configure a reminder from a note's context menu or the **Note list**. Choose a d
 - **Weekly**: Start date, time, one or more weekdays, and optionally the 1st–5th weeks (e.g. 1st and 3rd for every other week); a week is the weekday's occurrence in the month
 - **Monthly**: Start date, time, and day 1–31 or **Last day**; shorter months use their last day
 
-Click a Windows notification to open the note list. Simultaneous reminders share a notification. Optionally enable the alert window, shown in the note's color and icon, with 5-, 15-, or 60-minute snooze, **Open note**, and **Done**. Snoozing preserves the recurring time.
+Once set, the next time appears beside the clock mark in the title bar (only the time for today). On a note too narrow to fit the title, only the mark is shown.
 
-**Flash the note for 30 seconds** is enabled by default. It shows hidden notes and slowly pulses the whole note in orange (the text stays readable through it). Clicking, typing, or hiding the note stops the effect. **Repeat a sound for 30 seconds** plays the Windows sound chosen under **Settings → Behavior → Reminder sound**, and clicking the note stops it too. The length is set under **Flash and sound length (seconds)**. Windows notifications, snooze alerts, flashing, and a sound can be combined; flashing alone or a sound alone is also supported.
+Combine any of these four ways to be reminded, or use just one.
+
+- **Windows notification**: Shows the note's title, the time, and the beginning of its text. Click it to bring that note to the front. Simultaneous reminders are listed by time and title, and clicking opens the note list
+- **Alert window**: Shown in the note's color and icon, with 5-, 15-, or 60-minute snooze, **Open note**, and **Done**. Snoozing preserves the recurring time
+- **Highlight the note** (on by default): Softly shifts the background toward the note's own accent color three times, then leaves a light tint, a thin edge, and a bell with the time. It shows hidden notes. Clicking, typing, or hiding the note clears it
+- **Sound** (on by default): Repeats a Windows sound for 30 seconds. Clicking the note stops it
+
+Under **Settings → Behavior** you can change:
+
+- **Notify for hidden notes too**: When off, a reminder that comes due while its note is hidden waits until you show the note
+- **Show the note text in Windows notifications**: Turn it off to keep the text private
+- Whether the reminder note comes in front of other apps, the reminder sound, and the sound length
 
 The app must be running in the tray. Missed reminders are delivered once on restart or resume. Windows notification settings control banners and sound.
 
@@ -139,7 +151,8 @@ The app must be running in the tray. Missed reminders are delivered once on rest
 - **🔒**: Shows that editing is locked
 - **⛓️‍💥**: Shows that collapsed view and expanded view positions are separated
 - **🔗**: Shows an external-file note
-- **⏰**: Shows that a reminder is set
+- Clock mark: Shows that a reminder is set, with the next time beside it
+- Bell mark: Shows that a reminder was delivered. Click the note to clear it
 
 The lock is only a status indicator. It is not clickable, so it does not interfere with dragging or switching collapsed/expanded view.
 
