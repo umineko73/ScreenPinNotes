@@ -91,11 +91,19 @@ public sealed class NoteHistory(string noteDirectory)
         return new string(buffer, 0, read).Trim();
     }
 
-    /// <summary>新しいほうから <paramref name="keep"/> 個を残して消す。</summary>
+    /// <summary>
+    /// 新しいほうから <paramref name="keep"/> 個を残して消す。消せないもの（ほかのアプリが
+    /// つかんでいるなど）があっても残りは消し、最後にまとめて例外で知らせる。
+    /// </summary>
     public void Prune(int keep)
     {
+        var failures = new List<Exception>();
         foreach (var entry in Entries().Skip(Math.Max(1, keep)))
-            File.Delete(entry.Path);
+        {
+            try { File.Delete(entry.Path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { failures.Add(ex); }
+        }
+        if (failures.Count > 0) throw new AggregateException(failures);
     }
 
     private static (DateTime At, int Number)? ParseName(string name)

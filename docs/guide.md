@@ -224,7 +224,7 @@ The body and title autosave during editing. By default, changes save about 0.8 s
 
 If you edit a note by mistake, right-click it, choose **Restore earlier text**, and pick the text from before an edit by its date and time.
 
-- Each edit keeps one copy of the text from before it started. The newest three are kept per note; change the number under **Settings → Behavior → Earlier texts to keep per note** (0 to 10; 0 keeps none).
+- Each edit keeps one copy of the text from before it started. The newest three are kept per note; change the number under **Settings → Behavior → Earlier texts to keep per note** (0 to 10; 0 keeps no new ones). Lowering the number removes the extra copies after the next edit of each note; 0 leaves the existing ones, which you can still restore.
 - The current text is kept before restoring, so you can go back if you picked the wrong one.
 - Only the text is kept. Clicking a checkbox or resizing an image does not add a copy, and deleted image files do not come back.
 - The copies are Markdown files in the note's `history` folder, so you can also open them directly.
