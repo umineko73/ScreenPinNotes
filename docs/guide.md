@@ -167,6 +167,8 @@ Configure a reminder from a note's context menu or the **Note list**. Choose a d
 
 A Windows notification shows the note's title, the time, and the beginning of its text. To keep the text private, turn off **Settings → Behavior → Show the note text in Windows notifications**. Simultaneous reminders share a notification that lists only times and titles. Optionally enable the alert window, shown in the note's color and icon, with 5-, 15-, or 60-minute snooze, **Open note**, and **Done**. Snoozing preserves the recurring time.
 
+Reminders of hidden notes are delivered too. With **Settings → Behavior → Notify for hidden notes too** off, a reminder that comes due while its note is hidden waits until you show the note. Notes that are only out of sight after hiding all notes or starting without showing them are still announced.
+
 **Highlight the note** is enabled by default. It shows hidden notes and softly shifts the background toward the note's own accent color three times, then stops moving and leaves a light tint, a thin edge, and a bell with the time. The reminder note comes in front of other apps' windows; turn this off under **Settings → Behavior → Reminders**. Other notes stay where they are. Clicking, typing, or hiding the note clears it. Windows notifications, snooze alerts, the highlight, and a sound can be combined, or used alone. Clicking the Windows notification brings that note to the front (or opens the note list when several are due at once).
 
 **Repeat a sound for 30 seconds** is on by default for new reminders. Pick the sound under **Settings → Behavior → Reminder sound** from the Windows sounds (the .wav files in `C:\Windows\Media`), and use **Play** to hear it.

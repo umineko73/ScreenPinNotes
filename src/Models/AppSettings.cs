@@ -97,6 +97,11 @@ public sealed class AppSettings
     /// 外部ファイルの更新を知らせる点滅では前に出さない。
     /// </summary>
     public bool BringReminderNoteToFront { get; set; } = true;
+    /// <summary>
+    /// 非表示にした付箋のリマインダーも知らせるか。オフの間に時間が過ぎた分は捨てず、付箋を表示したときに知らせる。
+    /// 「すべて隠す」や「起動時に付箋を表示しない」で見えないだけの付箋は、これに関係なく知らせる。
+    /// </summary>
+    public bool NotifyHiddenNotes { get; set; } = true;
     /// <summary>リマインダーの Windows の通知に付箋の本文を出すか。オフなら時刻とタイトルだけ。</summary>
     public bool ShowNoteTextInNotifications { get; set; } = true;
     /// <summary>

@@ -828,10 +828,11 @@
   <data name="SettingsTheme" xml:space="preserve"><value>テーマ</value></data>
   <data name="SettingsReminder" xml:space="preserve"><value>リマインダー</value></data>
   <data name="SettingsReminderNotificationBody" xml:space="preserve"><value>Windowsの通知に付箋の本文を出す</value></data>
-  <data name="SettingsReminderNotificationBodyHint" xml:space="preserve"><value>本文を見られたくないときはオフにします。時刻とタイトルだけを出します。</value></data>
+  <data name="SettingsReminderHint" xml:space="preserve"><value>「非表示の付箋も通知する」をオフにすると、非表示の間に時間が来た分は、付箋を表示したときに知らせます。本文を出すのをオフにすると、通知には時刻とタイトルだけを出します。</value></data>
   <data name="ReminderShortTomorrow" xml:space="preserve"><value>明日</value></data>
   <data name="ReminderShortDateFormat" xml:space="preserve"><value>M/d</value></data>
   <data name="ReminderShortDateYearFormat" xml:space="preserve"><value>yyyy/M/d</value></data>
+  <data name="SettingsNotifyHiddenNotes" xml:space="preserve"><value>非表示の付箋も通知する</value></data>
   <data name="SettingsBringReminderNoteToFront" xml:space="preserve"><value>リマインダーの付箋を前面に出す</value></data>
   <data name="SettingsReminderSound" xml:space="preserve"><value>リマインダーの音</value></data>
   <data name="SettingsReminderSoundPreview" xml:space="preserve"><value>試聴</value></data>

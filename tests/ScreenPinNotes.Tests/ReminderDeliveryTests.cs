@@ -91,7 +91,16 @@ public class ReminderDeliveryTests
     {
         Assert.True(new AppSettings().ShowNoteTextInNotifications);
         Assert.Equal(label, LocalizationService.T("SettingsReminderNotificationBody", language));
-        Assert.NotEqual("SettingsReminderNotificationBodyHint", LocalizationService.T("SettingsReminderNotificationBodyHint", language));
+        Assert.NotEqual("SettingsReminderHint", LocalizationService.T("SettingsReminderHint", language));
+    }
+
+    [Theory]
+    [InlineData("ja", "非表示の付箋も通知する")]
+    [InlineData("en", "Notify for hidden notes too")]
+    public void NotifyHiddenNotes_IsOnByDefaultAndLocalized(string language, string label)
+    {
+        Assert.True(new AppSettings().NotifyHiddenNotes);
+        Assert.Equal(label, LocalizationService.T("SettingsNotifyHiddenNotes", language));
     }
 
     [Fact]
