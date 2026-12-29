@@ -190,7 +190,7 @@ public partial class StickyNoteWindow : Window
         InitializeViewModeCopy();
         ContentBox.SizeChanged += (_, _) => UpdateImagePathPreview();
         FoldedPreviewHost.SizeChanged += (_, _) => UpdateImagePathPreview();
-        TitleText.SizeChanged += (_, _) => UpdateImagePathPreview();
+        TitleText.SizeChanged += (_, _) => { UpdateReminderTimeVisibility(); UpdateImagePathPreview(); };
         _storage = storage ?? new StorageService();
         _deferredSave = new DeferredNoteSave(() => _storage.SaveNote(ViewModel.Model),
             () => Settings.Timings.SaveDebounceMs, Dispatcher);

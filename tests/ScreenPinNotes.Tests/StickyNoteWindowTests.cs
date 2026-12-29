@@ -774,6 +774,40 @@ public class StickyNoteWindowTests
         finally { window.Close(); }
     }
 
+    // 日時は時計の横に出し、狭くてタイトルが読めなくなるときだけ隠す。知らせた回の日時はベルに残す。
+    [WpfFact]
+    public void ReminderTime_ShowsBesideTheClockWhenThereIsRoom()
+    {
+        EnsureApplication();
+        using var temp = new TempDataDirectory();
+        var at = DateTime.Today.AddDays(1).AddHours(9);
+        var note = new StickyNote { Title = "a title that is long enough", Width = 320, Height = 160, Reminder = new ReminderSettings { NextAt = at } };
+        var vm = new StickyNoteViewModel(note, new AppSettings());
+        var window = new StickyNoteWindow(vm, new StorageService(temp.Path));
+        void Settle() => window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        try
+        {
+            window.Show();
+            Settle();
+            var time = (TextBlock)window.FindName("ReminderTime");
+            Assert.Equal(ReminderSummary.DescribeShort(at, DateTime.Now, vm.Settings.Language), time.Text);
+            Assert.True(time.IsVisible);
+            foreach (var width in new double[] { 160, 320, 160 })
+            {
+                window.Width = width;
+                Settle();
+                Assert.Equal(width > 200, time.IsVisible);
+            }
+
+            window.FlashForReminder(at);
+            note.Reminder = null;
+            vm.RefreshReminder();
+            Assert.Equal("", vm.ReminderTimeText);
+            Assert.Equal(ReminderSummary.DescribeShort(at, DateTime.Now, vm.Settings.Language), vm.RemindedTimeText);
+        }
+        finally { window.Close(); }
+    }
+
     [WpfTheory]
     [InlineData(false)]
     [InlineData(true)]

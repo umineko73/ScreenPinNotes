@@ -1099,14 +1099,16 @@ public partial class App : System.Windows.Application, INoteWindowHost
     private void ShowTrayNotice(string message)
         => ShowBalloon(3000, message, ToolTipIcon.Info);
 
+    private const string AppTitle = "ScreenPinNotes";
+
     /// <summary>最後に出した通知が指す付箋。リマインダー1件の通知でなければ null。</summary>
     private string? _balloonNoteId;
 
     /// <summary>Windows の通知は必ずここから出す。前の通知の行き先が残ると、別の付箋が開いてしまう。</summary>
-    private void ShowBalloon(int timeoutMs, string message, ToolTipIcon icon, string? noteId = null)
+    private void ShowBalloon(int timeoutMs, string message, ToolTipIcon icon, string? noteId = null, string title = AppTitle)
     {
         _balloonNoteId = noteId;
-        _trayIcon?.ShowBalloonTip(timeoutMs, "ScreenPinNotes", message, icon);
+        _trayIcon?.ShowBalloonTip(timeoutMs, title, message, icon);
     }
 
     /// <summary>通知を押したときの行き先。付箋が1つに決まればそれを出し、そうでなければ付箋一覧を開く。</summary>
@@ -1459,7 +1461,12 @@ public partial class App : System.Windows.Application, INoteWindowHost
         Dispatcher.BeginInvoke(CheckDueReminders);
     }
 
-    private void CheckDueReminders() => DeliverDueReminders();
+    private void CheckDueReminders()
+    {
+        // 日付が変わると「明日」が今日になる。
+        foreach (var window in _windows) window.ViewModel.RefreshReminderTime();
+        DeliverDueReminders();
+    }
 
     private void DeliverDueReminders()
     {
@@ -1469,11 +1476,13 @@ public partial class App : System.Windows.Application, INoteWindowHost
         if (notifications.Count > 0 && _trayIcon != null)
         {
             // One Windows banner for simultaneous reminders, so later notices do not replace earlier ones.
-            var message = ReminderDelivery.FormatNotification(notifications.Select(w =>
-                (w.ViewModel.Model.Reminder!.NextAt, w.ViewModel.DisplayTitle)));
-            // 1件だけなら、通知を押したときにその付箋を出す。
-            ShowBalloon(10000, message, ToolTipIcon.Info,
-                notifications.Count == 1 ? notifications[0].ViewModel.Model.Id : null);
+            // 1件だけなら本文も出し、通知を押したときにその付箋を出す。
+            var only = notifications.Count == 1 ? notifications[0].ViewModel : null;
+            var (title, message) = only != null && _settings.ShowNoteTextInNotifications
+                ? ReminderDelivery.FormatNotificationWithBody(only.Model, only.DisplayTitle)
+                : (AppTitle, ReminderDelivery.FormatNotification(notifications.Select(w =>
+                    (w.ViewModel.Model.Reminder!.NextAt, w.ViewModel.DisplayTitle))));
+            ShowBalloon(10000, message, ToolTipIcon.Info, only?.Model.Id, title);
         }
         foreach (var win in due)
         {
@@ -1500,7 +1509,7 @@ public partial class App : System.Windows.Application, INoteWindowHost
             if (reminder.FlashNote)
             {
                 RevealForReminder(win, _settings.BringReminderNoteToFront);
-                win.FlashForReminder();
+                win.FlashForReminder(dueAt);
             }
             // 付箋を出してから鳴らす。表示の切り替えで止まる扱いにならないように。
             if (reminder.PlaysSound)

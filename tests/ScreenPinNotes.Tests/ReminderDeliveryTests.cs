@@ -58,6 +58,42 @@ public class ReminderDeliveryTests
         Assert.True(delivery.IsDue(note, now.AddDays(1)));
     }
 
+    private static StickyNote Due(string content) => new()
+        { Content = content, Reminder = new ReminderSettings { NextAt = new DateTime(2026, 12, 29, 15, 0, 0) } };
+
+    // 通知は Markdown を描けないので、印を外して読める文字にする。
+    [Fact]
+    public void NotificationWithBody_ShowsReadableText()
+    {
+        var note = Due("# 持ち物\r\n**駅前** [地図](https://example.com)\n\n- [ ] 保険証\n- [x] ==診察券==\n- 飲み物\n---\n![写真](assets/a.png)\n| 列1 | 列2 |\n|---|---|\n| a | b |\n```\ncode\n```");
+        var (title, text) = ReminderDelivery.FormatNotificationWithBody(note, "**歯医者**の予約");
+        Assert.Equal("歯医者の予約", title);
+        Assert.Equal("15:00\n持ち物\n駅前 地図\n☐ 保険証\n☑ 診察券\n飲み物\n写真\n列1  列2\na  b\ncode", text);
+    }
+
+    [Fact]
+    public void NotificationWithBody_HandlesUntitledEmptyLongAndLogNotes()
+    {
+        Assert.Equal(("買い物", "15:00\n牛乳"), ReminderDelivery.FormatNotificationWithBody(Due("- 買い物\n- 牛乳"), "- 買い物"));
+        Assert.Equal(("題", "15:00"), ReminderDelivery.FormatNotificationWithBody(Due(""), "題"));
+        var (title, text) = ReminderDelivery.FormatNotificationWithBody(Due(string.Concat(Enumerable.Repeat("😀", 5000))), string.Concat(Enumerable.Repeat("😀", 100)));
+        Assert.True(title.Length <= 63 && text.Length <= 240);
+        Assert.False(char.IsHighSurrogate(title[^2]) || char.IsHighSurrogate(text[^2]));
+        var log = Due("1\n2\n3\n4\n5\n- 6 *x*\n");
+        log.ExternalTailMode = true;
+        Assert.Equal("15:00\n3\n4\n5\n- 6 *x*", ReminderDelivery.FormatNotificationWithBody(log, "app.log").Text);
+    }
+
+    [Theory]
+    [InlineData("ja", "Windowsの通知に付箋の本文を出す")]
+    [InlineData("en", "Show the note text in Windows notifications")]
+    public void NotificationBody_IsOnByDefaultAndLocalized(string language, string label)
+    {
+        Assert.True(new AppSettings().ShowNoteTextInNotifications);
+        Assert.Equal(label, LocalizationService.T("SettingsReminderNotificationBody", language));
+        Assert.NotEqual("SettingsReminderNotificationBodyHint", LocalizationService.T("SettingsReminderNotificationBodyHint", language));
+    }
+
     [Fact]
     public void NotificationTruncationDoesNotSplitAnEmoji()
     {

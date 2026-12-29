@@ -39,6 +39,7 @@ public class StickyNoteViewModel : INotifyPropertyChanged
         _model = model;
         _settings = settings;
         UpdateBrushes();
+        RefreshReminderTime();
     }
 
     public string Content
@@ -290,6 +291,38 @@ public class StickyNoteViewModel : INotifyPropertyChanged
     {
         OnPropertyChanged(nameof(ReminderVisibility));
         OnPropertyChanged(nameof(ReminderTooltip));
+        RefreshReminderTime();
+    }
+
+    private string _reminderTimeText = "";
+    /// <summary>時計の印の横に出す、次の予定の短い日時。リマインダーが無ければ空。</summary>
+    public string ReminderTimeText => _reminderTimeText;
+
+    private DateTime? _remindedAt;
+    private string _remindedTimeText = "";
+    /// <summary>知らせたあとベルの横に残す、その回の日時。1回だけのリマインダーは予定が消えるので別に持つ。</summary>
+    public string RemindedTimeText => _remindedTimeText;
+
+    public void SetRemindedAt(DateTime? at)
+    {
+        _remindedAt = at;
+        RefreshReminderTime();
+    }
+
+    /// <summary>日時の文字を作り直す。「明日」は日付が変わると変わるので、時々呼ぶ。</summary>
+    public void RefreshReminderTime()
+    {
+        string Short(DateTime? at) => at is { } time ? ReminderSummary.DescribeShort(time, DateTime.Now, _settings.Language) : "";
+        var next = Short(_model.HasReminder ? _model.Reminder?.NextAt : null);
+        if (next != _reminderTimeText)
+        {
+            _reminderTimeText = next;
+            OnPropertyChanged(nameof(ReminderTimeText));
+        }
+        var reminded = Short(_remindedAt);
+        if (reminded == _remindedTimeText) return;
+        _remindedTimeText = reminded;
+        OnPropertyChanged(nameof(RemindedTimeText));
     }
 
     public bool IsFolded
@@ -750,6 +783,7 @@ public class StickyNoteViewModel : INotifyPropertyChanged
     public void RefreshSettings()
     {
         UpdateBrushes();
+        RefreshReminderTime();
         OnPropertyChanged(nameof(TitleSpineVisibility));
         OnPropertyChanged(nameof(TitleSpineWidth));
         OnPropertyChanged(nameof(TitleSpineCornerRadius));

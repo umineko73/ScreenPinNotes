@@ -258,13 +258,13 @@ public class AppNoteWindowTests
             windows.Clear();
             windows.AddRange([other, window]);
             storageField.SetValue(app, storage);
-            Call("ShowBalloon", 1000, "due", System.Windows.Forms.ToolTipIcon.Info, note.Id);
+            Call("ShowBalloon", 1000, "due", System.Windows.Forms.ToolTipIcon.Info, note.Id, "title");
             Call("OpenFromBalloon");
             Assert.True(window.IsVisible);
             Assert.False(note.IsHidden);
             Assert.False(other.IsVisible);
 
-            Call("ShowBalloon", 1000, "something else", System.Windows.Forms.ToolTipIcon.Info, null);
+            Call("ShowBalloon", 1000, "something else", System.Windows.Forms.ToolTipIcon.Info, null, "title");
             Assert.Null(targetField.GetValue(app));
         }
         finally

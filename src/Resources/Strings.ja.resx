@@ -827,6 +827,11 @@
   <data name="SettingsTitleBarSpineOnImageHidden" xml:space="preserve"><value>帯を出さない</value></data>
   <data name="SettingsTheme" xml:space="preserve"><value>テーマ</value></data>
   <data name="SettingsReminder" xml:space="preserve"><value>リマインダー</value></data>
+  <data name="SettingsReminderNotificationBody" xml:space="preserve"><value>Windowsの通知に付箋の本文を出す</value></data>
+  <data name="SettingsReminderNotificationBodyHint" xml:space="preserve"><value>本文を見られたくないときはオフにします。時刻とタイトルだけを出します。</value></data>
+  <data name="ReminderShortTomorrow" xml:space="preserve"><value>明日</value></data>
+  <data name="ReminderShortDateFormat" xml:space="preserve"><value>M/d</value></data>
+  <data name="ReminderShortDateYearFormat" xml:space="preserve"><value>yyyy/M/d</value></data>
   <data name="SettingsBringReminderNoteToFront" xml:space="preserve"><value>リマインダーの付箋を前面に出す</value></data>
   <data name="SettingsReminderSound" xml:space="preserve"><value>リマインダーの音</value></data>
   <data name="SettingsReminderSoundPreview" xml:space="preserve"><value>試聴</value></data>

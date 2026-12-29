@@ -45,6 +45,21 @@ public static class ReminderSummary
         return string.Join("\n", lines);
     }
 
+    /// <summary>
+    /// 付箋の上に出す短い日時。今日は時刻だけ、明日は「明日」、それ以外は日付を付ける。
+    /// 半年より離れていれば、どの年か分かるように年も付ける。
+    /// </summary>
+    public static string DescribeShort(DateTime at, DateTime now, string language)
+    {
+        var time = at.ToString("H:mm", CultureInfo.InvariantCulture);
+        var days = (at.Date - now.Date).Days;
+        if (days == 0) return time;
+        if (days == 1) return $"{T("ReminderShortTomorrow", language)} {time}";
+        var culture = CultureInfo.GetCultureInfo(LocalizationService.ResolveLanguage(language));
+        var far = Math.Abs(days) > 180;
+        return $"{at.ToString(T(far ? "ReminderShortDateYearFormat" : "ReminderShortDateFormat", language), culture)} {time}";
+    }
+
     private static string DescribeRecurrence(ReminderSettings settings, string language, CultureInfo culture, string separator)
     {
         switch (settings.Recurrence)
