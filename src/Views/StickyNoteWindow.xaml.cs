@@ -711,7 +711,12 @@ public partial class StickyNoteWindow : Window
         // ときは、付箋を削除せず非表示にして閉じるのを取りやめる。閉じてしまうと
         // 一覧には残るのに Show() できない状態になり、全表示で例外になる。
         if (_host?.HideNoteOnWindowClose(this) == true)
+        {
             e.Cancel = true;
+            return;
+        }
+        // 編集したままアプリを終えると、編集の終わりを通らない。
+        FinishEditHistory();
     }
 
     // ─── 自動保存（デバウンス） ──────────────────────────────────
@@ -728,5 +733,10 @@ public partial class StickyNoteWindow : Window
 
     internal void SaveNote() => _deferredSave.Save();
 
-    internal void DisableSaving() => _deferredSave.Dispose();
+    /// <summary>付箋のフォルダを削除・取り込みで入れ替えるときに呼ぶ。以後は本文も履歴も触らない。</summary>
+    internal void DisableSaving()
+    {
+        _deferredSave.Dispose();
+        _editHistoryPath = null; // 閉じるときの片付けで、取り込んだ履歴を消さない
+    }
 }

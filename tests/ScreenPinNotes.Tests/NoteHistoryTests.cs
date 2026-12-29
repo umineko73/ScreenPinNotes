@@ -188,6 +188,59 @@ public class NoteHistoryTests
         Assert.Equal(["v2", "v1", "v0"], note.Kept);
     }
 
+    // 消せないものがあっても、それより古いものは消す。
+    [Fact]
+    public void Prune_SkipsACopyThatCannotBeDeleted()
+    {
+        using var temp = new Temp();
+        var history = new NoteHistory(temp.Path);
+        for (var i = 0; i < 6; i++) history.Keep("v" + i, At.AddMinutes(i));
+        using (File.Open(history.Entries()[3].Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.Throws<AggregateException>(() => history.Prune(2));
+            Assert.Equal(["v5", "v4", "v2"], history.Entries().Select(NoteHistory.Read));
+        }
+        history.Prune(2);
+        Assert.Equal(["v5", "v4"], history.Entries().Select(NoteHistory.Read));
+    }
+
+    // 編集したまま閉じても、増えたままにも、変えていない本文が残ったままにもしない。
+    [WpfTheory]
+    [InlineData("v4", new[] { "v3", "v2", "v1" })]
+    [InlineData("v3", new[] { "v2", "v1", "v0" })]
+    public void ClosingWhileEditing_TidiesTheHistory(string last, string[] expected)
+    {
+        using var note = new OpenNote("v0", count: 3);
+        for (var i = 1; i <= 3; i++) note.Edit("v" + i);
+        note.Call("EnterEditMode");
+        note.Editor.Text = "typing";
+        note.Editor.Text = last;
+        note.Window.Close();
+        Assert.Equal(expected, note.Kept);
+        Assert.Equal(last, File.ReadAllText(Path.Combine(note.Folder, "content.md")));
+    }
+
+    // 取り込みはフォルダを入れ替えてからウィンドウを閉じる。取り込んだ履歴には触らない。
+    [WpfFact]
+    public void ClosingAfterAnImport_LeavesTheImportedHistoryAlone()
+    {
+        using var note = new OpenNote("v0", count: 1);
+        note.Call("EnterEditMode");
+        note.Editor.Text = "v1";
+        note.Call("FlushPendingSave");
+        note.Call("DisableSaving");
+        var imported = new NoteHistory(note.Folder);
+        for (var i = 1; i <= 3; i++) imported.Keep("imported" + i, DateTime.Now.AddMinutes(i));
+        note.Window.Close();
+        Assert.Equal(["imported3", "imported2", "imported1", "v0"], note.Kept);
+    }
+
+    [Theory]
+    [InlineData("ja", "0 にしてもすでに残した分は消えません")]
+    [InlineData("en", "0 leaves the existing ones")]
+    public void CountHint_ExplainsWhatHappensToExistingCopies(string language, string expected)
+        => Assert.Contains(expected, LocalizationService.T("SettingsNoteHistoryCountHint", language));
+
     [WpfFact]
     public void Menu_IsUnavailableWithoutHistoryOrWhenLocked()
     {

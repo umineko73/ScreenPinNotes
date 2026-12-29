@@ -53,8 +53,11 @@ public class AppExitTests
         {
             File.WriteAllText(Path.Combine(folder.FullName, "settings.json"),
                 """{"StartHidden":true,"NewNoteHotkey":"Ctrl+Alt+Shift+F9","ClipboardNoteHotkey":"Ctrl+Alt+Shift+F10"}""");
-            new StorageService(folder.FullName).Save([
-                new StickyNote { Title = "first", Content = "1" }, new StickyNote { Title = "second", Content = "2" }]);
+            var storage = new StorageService(folder.FullName);
+            StickyNote[] saved = [new() { Title = "first", Content = "1" }, new() { Title = "second", Content = "2" }];
+            storage.Save(saved);
+            foreach (var note in saved)
+                for (var i = 3; i > 0; i--) new NoteHistory(storage.GetNoteDirectoryPath(note.Id)).Keep("old" + i, DateTime.Now.AddDays(-i));
 
             var start = new ProcessStartInfo("dotnet") { RedirectStandardError = true, UseShellExecute = false };
             start.ArgumentList.Add("exec");
@@ -81,6 +84,12 @@ public class AppExitTests
             if (scenario.StartsWith("folded"))
                 Assert.Contains(notes, n => n is { Title: "changed", IsPositionSeparated: true, IsFolded: false, FoldedX: 420, FoldedY: 360 });
             if (scenario.StartsWith("typed")) Assert.Contains(notes, n => n.Content == "typed late");
+            // 編集したまま終了しても、以前の内容は設定した数（既定3）に収まる。
+            foreach (var note in notes.Where(n => n.Title is "first" or "second"))
+            {
+                var kept = new NoteHistory(storage.GetNoteDirectoryPath(note.Id)).Entries().Select(NoteHistory.Read);
+                Assert.Equal(note.Content == "typed late" ? [note.Title == "first" ? "1" : "2", "old1", "old2"] : ["old1", "old2", "old3"], kept);
+            }
             // 1件目の通知を閉じても、2件目は出さずに次の起動まで残す。
             if (scenario.Contains("reminder") && !scenario.StartsWith("folded")) Assert.Single(notes, n => n.Reminder?.NextAt < DateTime.Now);
         }

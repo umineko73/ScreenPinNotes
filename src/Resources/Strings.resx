@@ -807,7 +807,7 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="RestoreHistoryTooltip" xml:space="preserve"><value>Go back to the text as it was before an edit. The current text is kept too.</value></data>
   <data name="RestoreHistoryFailed" xml:space="preserve"><value>The earlier text could not be read. Nothing was changed.</value></data>
   <data name="SettingsNoteHistoryCount" xml:space="preserve"><value>Earlier texts to keep per note</value></data>
-  <data name="SettingsNoteHistoryCountHint" xml:space="preserve"><value>The text before each edit is kept (0 to 10; 0 keeps none). Right-click a note and choose Restore earlier text to go back.</value></data>
+  <data name="SettingsNoteHistoryCountHint" xml:space="preserve"><value>The text before each edit is kept (0 to 10; 0 keeps no new ones). Lowering the number removes extra copies after the next edit; 0 leaves the existing ones. Right-click a note and choose Restore earlier text to go back.</value></data>
   <data name="ExplorerMenuOpen" xml:space="preserve"><value>Open with ScreenPinNotes</value></data>
   <data name="SettingsExplorerMenu" xml:space="preserve"><value>Show "Open with ScreenPinNotes" in the File Explorer menu</value></data>
   <data name="SettingsExplorerMenuHint" xml:space="preserve"><value>For .md, .markdown, .txt and .log files. On Windows 11 it is under "Show more options". Turn it off before deleting the app.</value></data>
