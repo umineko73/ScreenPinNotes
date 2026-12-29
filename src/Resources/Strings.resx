@@ -961,4 +961,5 @@ No: create initial notes in the selected folder. The current notes folder will r
   <data name="ReminderResetNowTooltip" xml:space="preserve"><value>Set the date and time to now</value></data>
   <data name="ReminderZeroMinutesTooltip" xml:space="preserve"><value>Keep the date and hour and set the minutes to 00</value></data>
   <data name="ReminderAddTooltip" xml:space="preserve"><value>Adds to the date and time above (from now if it is in the past)</value></data>
+  <data name="NoteMenuSettings" xml:space="preserve"><value>Settings...</value></data>
 </root>

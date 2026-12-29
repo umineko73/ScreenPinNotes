@@ -961,4 +961,5 @@
   <data name="ReminderResetNowTooltip" xml:space="preserve"><value>日時を今の時刻にします</value></data>
   <data name="ReminderZeroMinutesTooltip" xml:space="preserve"><value>日付と時はそのままで、分を00にします</value></data>
   <data name="ReminderAddTooltip" xml:space="preserve"><value>入力中の日時に足します（過去の日時なら今から）</value></data>
+  <data name="NoteMenuSettings" xml:space="preserve"><value>設定...</value></data>
 </root>

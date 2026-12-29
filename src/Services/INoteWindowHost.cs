@@ -14,4 +14,6 @@ public interface INoteWindowHost
     void MoveNoteLayers(ISet<string> ids, LayerMove move);
     void SetReminder(string id, DateTime? nextAt, ReminderSettings? options = null);
     void NoteTouched(StickyNoteWindow window);
+    void ShowNoteManager();
+    void ShowSettingsWindow();
 }

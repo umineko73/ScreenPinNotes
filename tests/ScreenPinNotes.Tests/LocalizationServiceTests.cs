@@ -43,6 +43,12 @@ public class LocalizationServiceTests
     public void HideTitleBarIsInTheCatalog(string culture, string expected)
         => Assert.Equal(expected, LocalizationService.T("HideTitleBar", culture));
 
+    [Theory]
+    [InlineData("ja", "設定...")]
+    [InlineData("en", "Settings...")]
+    public void NoteMenuSettingsIsInTheCatalog(string culture, string expected)
+        => Assert.Equal(expected, LocalizationService.T("NoteMenuSettings", culture));
+
     [Fact]
     public void ResourcePlaceholdersRemainUsable()
     {

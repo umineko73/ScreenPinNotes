@@ -96,7 +96,7 @@ Icon and color palettes appear in front of notes. Click the same editing toolbar
 
 | Location | Main actions |
 | --- | --- |
-| Title | Edit/copy title, stacking order, opacity, reconnect positions |
+| Title | Edit/copy title, stacking order, opacity, reconnect positions, open the note list or settings (in the body menu too while the title bar is hidden) |
 | Body in view mode | Copy, go to or copy a link (on a link), copy Excel tables, fit the window to images |
 | Body in edit mode | Cut/paste/select all, Markdown formatting, edit links, paste Excel tables |
 | Image | The body menu gains image actions at the top (image size, fit the note to this image, detach or delete it). Everything else in the menu stays available |
@@ -140,7 +140,7 @@ Use the mini toolbar for colors, fonts, and icons. The font list shows each name
 
 ![The note list window](note-list-en.png)
 
-Open **Note list** from the tray. Each row starts with the note's color and icon, and the **Status** column shows marks for hidden, always on top, edit lock, reminder, and external file (hidden notes are drawn dimmed). Title, body excerpt, reminder, update time, and layer order are also listed. Hover a row to see an external file's path. The body column stretches with the window, and the reminder column is put away when the window is narrow (hover the status marks to read the time). The list updates on its own when notes change.
+Open **Note list** from the tray or from the menu shown by right-clicking a note's title. Each row starts with the note's color and icon, and the **Status** column shows marks for hidden, always on top, edit lock, reminder, and external file (hidden notes are drawn dimmed). Title, body excerpt, reminder, update time, and layer order are also listed. Hover a row to see an external file's path. The body column stretches with the window, and the reminder column is put away when the window is narrow (hover the status marks to read the time). The list updates on its own when notes change.
 
 Above the list are **Show, Hide, layer moves, and Delete**. Reminder and external-file actions are in the **...** button and the row's context menu. **New note** and **Open external file** sit at the top right. Press Delete to delete the selected note and Enter to show it.
 
